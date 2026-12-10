@@ -53,8 +53,9 @@ function base(topic, section = UC.toUpperCase()) {
   s.addImage({ path: `${EV}adobe-logo.png`, x: W - 1.75, y: 0.32, w: 1.24, h: 0.3, altText: 'Adobe' });
   s.addText(section, { x: 0.5, y: 0.3, w: 10, h: 0.3, fontFace: FONT, fontSize: 11, bold: true, color: RED, charSpacing: 1 });
   const title = topic ? `${UC} | ${topic}` : UC;
-  s.addText(title, { x: 0.5, y: 0.62, w: 11.2, h: 0.7, fontFace: FONT, fontSize: 26, bold: true, color: DARK, valign: 'middle' });
-  fit('title', lines(title, 11.2, 26) * 0.43, 0.7);
+  const tfs = title.length > 44 ? 22 : 26;
+  s.addText(title, { x: 0.5, y: 0.62, w: 11.2, h: 0.7, fontFace: FONT, fontSize: tfs, bold: true, color: DARK, valign: 'middle' });
+  fit('title', lines(title, 11.2 * 0.85, tfs) * (tfs / 60), 0.7);
   s.addShape(pptx.ShapeType.rect, { x: 0.5, y: 1.36, w: 1.2, h: 0.06, fill: { color: RED }, line: { color: RED } });
   footer(s);
   return s;
@@ -95,7 +96,7 @@ function table(s, rows, opt = {}) {
     return cells;
   });
   fit('table', need, opt.maxH ?? (6.55 - (opt.y ?? 1.65)));
-  s.addTable(data, { x: opt.x ?? 0.5, y: opt.y ?? 1.65, w: opt.w ?? 12.3, colW, autoPage: false });
+  s.addTable(data, { x: opt.x ?? 0.5, y: opt.y ?? 1.65, w: opt.w ?? 12.3, colW, rowH: opt.rowH, autoPage: false });
 }
 
 const FIGS = [];
@@ -194,7 +195,7 @@ const SITE = 'main--bv-poc-wknd-aln--araji-adobe';
 // ================================================================ S1 Use case and how it works
 {
   const s = base('Use case and how it works', 'POC SUMMARY  ·  1 / 4');
-  s.addText('ALAN RAJI MANI  ·  araji@adobe.com  ·  10 Dec 2026', { x: 8.3, y: 0.95, w: 4.5, h: 0.3, fontFace: FONT, fontSize: 10, color: GREY, align: 'right' });
+  s.addText('ALAN RAJI MANI  ·  araji@adobe.com  ·  10 Dec 2026', { x: 6.4, y: 0.3, w: 5.0, h: 0.3, fontFace: FONT, fontSize: 10, color: GREY, align: 'right' });
   s.addText('Problem: campaign content must go live at an exact time and come down when the offer ends, without someone clicking Publish at midnight.', { x: 0.5, y: 1.55, w: 12.3, h: 0.6, fontFace: FONT, fontSize: 15, bold: true, color: DARK });
   s.addText('Publish request', { x: 0.5, y: 2.3, w: 6, h: 0.3, fontFace: FONT, fontSize: 13, bold: true, color: DARK });
   box(s, 'Author: Prepare →\nSchedule Publish', 0.5, 2.65, 2.7, 0.85, DARK, 'FFFFFF', 12);
@@ -226,34 +227,52 @@ const SITE = 'main--bv-poc-wknd-aln--araji-adobe';
   }));
 }
 
+// Numbered badge centred ON the top edge of a red box drawn around a UI control (pixel rect on the image).
+function mark(s, box, px, num) {
+  const [x1, y1, x2, y2] = px;
+  const bx = box.x + x1 * box.r; const by = box.y + y1 * box.r;
+  const bw = (x2 - x1) * box.r; const bh = (y2 - y1) * box.r;
+  s.addShape(pptx.ShapeType.rect, { x: bx - 0.03, y: by - 0.03, w: bw + 0.06, h: bh + 0.06, fill: { type: 'none' }, line: { color: RED, width: 2.5 } });
+  const d = 0.28;
+  const cx = bx + bw / 2 - d / 2; const cy = by + bh + 0.05;
+  s.addShape(pptx.ShapeType.ellipse, { x: cx, y: cy, w: d, h: d, fill: { color: RED }, line: { color: 'FFFFFF', width: 1 } });
+  s.addText(String(num), { x: cx, y: cy, w: d, h: d, fontFace: FONT, fontSize: 12, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', margin: 0 });
+}
+
 // ================================================================ S2 Author and reviewer workflow
 {
   const s = base('Author and reviewer workflow', 'POC SUMMARY  ·  2 / 4');
-  s.addText('Author: raise the request', { x: 0.5, y: 1.55, w: 6, h: 0.32, fontFace: FONT, fontSize: 14, bold: true, color: DARK });
-  const a = img(s, 'M5-schedule-dialog-asia-calcutta.jpg', 0.5, 1.95, 3.4, 3.4, 1274, 1300, 'Schedule Publish dialog');
-  callout(s, a, [495, 645, 778, 702], 1, 'left');
-  callout(s, a, [690, 722, 778, 756], 2, 'right');
-  bullets(s, [
-    { text: 'Prepare menu → Schedule Publish', size: 12 },
-    { text: '1 Date and time (browser time zone)', size: 12 },
-    { text: '2 Schedule. Reopen to reschedule', size: 12 },
-    { text: 'Unpublish now: Prepare → Unpublish', size: 12 },
-  ], { x: 4.05, y: 1.95, w: 2.55, h: 3.5 });
-  s.addText('Reviewer: see and manage requests', { x: 6.8, y: 1.55, w: 6, h: 0.32, fontFace: FONT, fontSize: 14, bold: true, color: DARK });
-  const b = img(s, '10-scheduler-list-pending.jpg', 6.8, 1.95, 6.0, 3.0, 935, 615, 'Scheduler app: queued request');
-  callout(s, b, [370, 375, 505, 428], 3, 'left');
-  callout(s, b, [525, 390, 640, 416], 4, 'right');
-  callout(s, b, [684, 388, 735, 416], 5, 'left');
-  callout(s, b, [737, 388, 793, 416], 6, 'right');
-  s.addText('3 Publishes on   4 Requested by   5 Open (review preview)   6 Delete = cancel (no confirmation)', { x: 6.8, y: 5.3, w: 6.0, h: 0.32, fontFace: FONT, fontSize: 11, color: DARK });
+  // Author (left)
+  s.addText('Author: raise the request', { x: 0.5, y: 1.55, w: 4.6, h: 0.32, fontFace: FONT, fontSize: 14, bold: true, color: DARK });
+  s.addText('Page → Prepare menu → Schedule Publish', { x: 0.5, y: 1.88, w: 4.6, h: 0.3, fontFace: FONT, fontSize: 12, color: GREY });
+  const a = img(s, 'M5-dialog-crop.png', 0.5, 2.3, 4.2, 2.3, 365, 295, null);
+  s.addText('Figure 1: Schedule Publish dialog (cropped)', { x: 0.5, y: 4.78, w: 4.2, h: 0.25, fontFace: FONT, fontSize: 9, italic: true, color: GREY, align: 'center' });
+  mark(s, a, [42, 167, 322, 200], 1);
+  mark(s, a, [236, 223, 322, 255], 2);
+  // Reviewer (right)
+  s.addText('Reviewer: see and manage requests', { x: 5.0, y: 1.55, w: 7.8, h: 0.32, fontFace: FONT, fontSize: 14, bold: true, color: DARK });
+  s.addText('da.live/apps/scheduler → Load schedules', { x: 5.0, y: 1.9, w: 7.8, h: 0.3, fontFace: FONT, fontSize: 12, color: GREY });
+  const b = img(s, '10-scheduler-list-crop.png', 5.0, 2.3, 7.8, 2.3, 745, 285, null);
+  s.addText('Figure 2: Scheduler app, the queued request (cropped)', { x: 5.0, y: 4.78, w: 7.8, h: 0.25, fontFace: FONT, fontSize: 9, italic: true, color: GREY, align: 'center' });
+  mark(s, b, [258, 216, 374, 270], 3);
+  mark(s, b, [413, 230, 520, 254], 4);
+  mark(s, b, [574, 229, 625, 255], 5);
+  mark(s, b, [628, 229, 683, 255], 6);
+  // Legend for the numbers
+  table(s, [
+    ['#', 'Author', '#', 'Reviewer'],
+    ['1', 'Date and time (browser time zone)', '3', 'Publishes on (time zone + countdown)'],
+    ['2', 'Schedule (reopen to reschedule)', '4', 'Requested by'],
+    ['', 'Unpublish now: Prepare → Unpublish', '5 / 6', 'Open = review the preview · Delete = cancel (no confirmation)'],
+  ], { x: 0.5, y: 5.05, w: 12.3, colW: [0.45, 4.6, 0.75, 6.5], fontSize: 11, rowH: 0.27, maxH: 1.15 });
   s.addText([
     { text: 'Key rule (tested): ', options: { bold: true, color: RED } },
-    { text: 'the request publishes the last PREVIEW, not later edits. Edit → preview again → (re)schedule. Cancelling a request never unpublishes a live page. No approve/reject step in the scheduler.', options: { color: DARK } },
-  ], { x: 0.5, y: 5.75, w: 12.3, h: 0.75, fontFace: FONT, fontSize: 13 });
-  legend(s);
+    { text: 'a request publishes the last PREVIEW, not later edits. Cancelling never unpublishes a live page. No approve/reject step.', options: { color: DARK } },
+  ], { x: 0.5, y: 6.25, w: 12.3, h: 0.4, fontFace: FONT, fontSize: 12 });
+  legend(s, 6.72);
   s.addNotes(notes({
-    say: 'This is the real interface, from our sandbox. On the left, the author: Prepare menu, Schedule Publish, pick the date and time, which uses the author\'s browser time zone, and click Schedule. To change it, reopen the dialog. To take a page down immediately, Prepare and Unpublish. On the right, the reviewer: the scheduler app lists every request with when it publishes, who requested it, Open to review the exact preview that will go live, and Delete to cancel; note there is no confirmation on Delete. The most important rule we found: the request publishes the last preview, not later edits, so authors must preview again after editing. And cancelling a request never unpublishes a page that is already live. The scheduler has no approve or reject step.',
-    explain: 'Tested 22 Oct: auto-preview at scheduling; run 7–8 s after the minute by helix@adobe.com; reschedule honoured (old time not used); Delete cancelled the publish (page stayed 404). Screenshots are real (22 Oct). Full deck slides 6–10.',
+    say: 'This is the real interface, from our sandbox. On the left, the author: on the page, open the Prepare menu and choose Schedule Publish. Number one is the date and time, which uses the author\'s browser time zone; number two, Schedule. To change it, reopen the dialog. To take a page down immediately, Prepare and Unpublish. On the right, the reviewer: the scheduler app lists every request. Number three, when it publishes, with the time zone and a countdown. Number four, who requested it. Number five, Open, to review the exact preview that will go live, and number six, Delete, to cancel; there is no confirmation on Delete. The key rule we found: a request publishes the last preview, not later edits, so authors must preview again after editing. Cancelling never unpublishes a page that is already live, and the scheduler has no approve or reject step.',
+    explain: 'Tested 22 Oct: auto-preview at scheduling; run 7–8 s after the minute by helix@adobe.com; reschedule honoured (old time not used); Delete cancelled the publish (page stayed 404). Screenshots are real (22 Oct), cropped to the relevant area; full screenshots are in the 26-slide deck (slides 6 and 8).',
     labels: 'Tested: every statement on this slide.',
     transition: '"Business users work in Experience Workspace, and the AI option we tested is Coworker."',
     time: '2:00',
@@ -266,23 +285,24 @@ const SITE = 'main--bv-poc-wknd-aln--araji-adobe';
   table(s, [
     ['', 'Experience Workspace (business users)', 'CX Enterprise Coworker (AI-assisted)'],
     ['Publish request', T('UI tested (Schedule Publish)'), T('Tested 8 Dec')],
-    ['Unpublish request at a set time', L('Not in the dialog; sheet only'), T('Tested 8 Dec (via schedule sheet)')],
-    ['Several pages at once', L('One page per dialog'), T('Tested: 4 pages in one request')],
+    ['Unpublish at a set time', L('Not in the dialog (sheet only)'), T('Tested 8 Dec (schedule sheet)')],
+    ['Several pages at once', L('One page per dialog'), T('Tested: 4 pages, one request')],
     ['Reschedule / cancel', T('UI tested'), T('Tested')],
-    ['Confirms the page went live', 'Author checks the live page', L('No: can\'t read page status; check the live page')],
-    ['Assistant in Experience Workspace', D('Documented: "AEM agentic plugins" adds schedule/list/cancel'), P('Retest pending (connector not set up in Oct)')],
-  ], { y: 1.6, colW: [3.1, 4.6, 4.6], fontSize: 12, maxH: 3.4 });
-  s.addText('Sample prompts (CX Enterprise Coworker, tested 8 Dec)', { x: 0.5, y: 4.95, w: 12, h: 0.3, fontFace: FONT, fontSize: 13, bold: true, color: RED });
+    ['Confirms go-live', 'Author checks the live page', L('No: cannot read page status')],
+    ['Built-in assistant', D('Documented: agentic plugins connector'), P('Retest pending')],
+  ], { y: 1.55, colW: [2.7, 4.8, 4.8], fontSize: 12, rowH: 0.34, maxH: 2.6 });
+  s.addShape(pptx.ShapeType.rect, { x: 0.5, y: 4.35, w: 12.3, h: 1.85, fill: { color: LIGHT }, line: { color: LINE } });
+  s.addText('Sample prompts (CX Enterprise Coworker, tested 8 Dec)', { x: 0.7, y: 4.45, w: 11.9, h: 0.32, fontFace: FONT, fontSize: 13, bold: true, color: RED });
   s.addText([
     { text: '1  "Schedule the publication of <page URL> on 15 December 2026 at 10:00 IST. Confirm the time in IST and UTC."', options: { breakLine: true } },
     { text: '2  "Schedule the unpublishing of <page URL> on 31 December 2026 at 23:55 IST."', options: { breakLine: true } },
     { text: '3  "Publish these 4 pages on 15 December at 10:00 IST and unpublish them on 31 December at 23:55 IST: <URLs>."', options: {} },
-  ], { x: 0.5, y: 5.28, w: 12.3, h: 1.0, fontFace: 'Courier New', fontSize: 11, color: DARK, valign: 'top' });
-  s.addText('Ema (Experience Modernization Agent) is developer-oriented: same schedule-sheet results, kept as technical background in the full deck.', { x: 0.5, y: 6.35, w: 12.3, h: 0.3, fontFace: FONT, fontSize: 10, italic: true, color: GREY });
-  links(s, [['Experience Workspace assistant actions', DOC.agent]], 6.68);
+  ], { x: 0.7, y: 4.82, w: 11.9, h: 1.3, fontFace: 'Courier New', fontSize: 11, color: DARK, valign: 'top', paraSpaceAfter: 4 });
+  s.addText('Ema (Experience Modernization Agent) is developer-oriented: same schedule-sheet results, kept as background in the full deck.', { x: 0.5, y: 6.3, w: 12.3, h: 0.3, fontFace: FONT, fontSize: 10, italic: true, color: GREY });
+  links(s, [['Experience Workspace assistant actions', DOC.agent]], 6.65);
   s.addNotes(notes({
     say: 'Business users work in Experience Workspace, so that comes first. Its interface covers publish requests, rescheduling, cancelling and immediate unpublishing, all tested. What it does not have is an unpublish date or a multi-page request in the dialog. CX Enterprise Coworker fills that gap: on 8 December it completed five requests on our sandbox: publish one page at a set time, schedule and cancel, reschedule, publish four pages together, and publish one page and unpublish it later. All ran on time. It does this through the schedule sheet. Its limit: it cannot read page status, so someone checks the live page. Also new in the documentation: a connector called AEM agentic plugins lets the Experience Workspace assistant schedule, list and cancel publishes; in our October test the assistant could not schedule, so that result is historical and I will retest it with the connector. Here are three prompts that worked. Ema, our developer-oriented agent, got the same results, and is only background now.',
-    explain: 'Coworker evidence: 8 Dec, Adobe ACS Internal org, guided prompt with the current time (it has no clock and refuses to guess); first sheet activation rejected (missing number field), fixed by itself; execution verified via the admin status API and audit log. Its actions are logged under the user\'s account. Full deck slides 12–14, appendix A4–A5.',
+    explain: 'Coworker evidence: 8 Dec, Adobe ACS Internal org, prompt included the current time (it has no clock and refuses to guess); first sheet activation rejected (missing number field), fixed by itself; execution verified via the admin status API and audit log. Its actions are logged under the user\'s account. Full deck slides 12–14, appendix A4–A5.',
     labels: 'Tested: Experience Workspace UI, Coworker 5/5. Documented: assistant tools. Pending: assistant retest.',
     transition: '"Last slide: what happens to images, fragments and PDFs, and what we recommend."',
     qa: 'Q: Can Experience Workspace schedule an unpublish?\nA: Not in the dialog. Timed unpublish is the schedule sheet, which Coworker can write.\n\nQ: Is Coworker the same as Experience Workspace?\nA: No. Coworker is a separate app on experience.adobe.com; Experience Workspace is the authoring environment, which has its own assistant.',

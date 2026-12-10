@@ -470,3 +470,10 @@ Characterisation: **unsuccessful in our environment, with tool limitations repor
   4. assets, findings, next steps.
 
   The full 26-slide deck stays as the backup. No earlier 3–4 slide deck was found in the repo or on the forms-poc branch, so the style follows our Adobe-default decks.
+- 10 Dec: the user found that on summary slide 2 the circles 1–6 didn't sit on their controls, and that slide 3's table overlapped the prompts. Fixes:
+  - both screenshots cropped to the relevant area (`evidence/M5-dialog-crop.png`, `evidence/10-scheduler-list-crop.png`);
+  - red boxes drawn on each control, with the numbered circle directly **below** its box (no longer covering labels);
+  - fixed table row heights; prompts moved into a separate box with a clear gap;
+  - long titles shrink to 22 pt; presenter line moved off the title.
+
+  Checked with a browser preview of the slide layout (`pptx-preview.js` → HTML → screenshot). It's approximate: fonts differ from PowerPoint.
