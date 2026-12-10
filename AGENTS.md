@@ -20,3 +20,7 @@ Edge Delivery Services. Read a block first. Omissions are in the repo or known.
 - A PR without a `{branch}--edscapstoneajay--ajayajju2412.aem.page/{path}` link is rejected.
 - All committed files are served. Use `.hlxignore`.
 - Skills: `/plugin marketplace add adobe/skills`, then `aem-edge-delivery-services` (24 skills, incl. `docs-search`).
+
+## Project memory
+- Before substantial work, read `.ai-memory/README.md`, then `MASTER_CONTEXT.md`, `HANDOVER.md` and `USER_PREFERENCES.md`.
+- Verify the memory against the repo and git state; update it at the end of each session (protocol in `.ai-memory/README.md`).

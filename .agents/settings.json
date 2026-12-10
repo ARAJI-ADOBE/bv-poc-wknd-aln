@@ -1,5 +1,7 @@
 {
   "enabledPlugins": {
-    "forms-excat@excat-extended": true
+    "forms-excat@excat-extended": true,
+    "stardust@excat-extended": true,
+    "project-management@excat-extended": true
   }
 }

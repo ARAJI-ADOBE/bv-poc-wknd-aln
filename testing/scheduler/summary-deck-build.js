@@ -1,0 +1,327 @@
+/* Builds testing/scheduler/Request-Publish-POC-Summary.pptx (4-slide POC summary)
+ * Helpers copied from deck-build.js (full 26-slide deck).
+ * Request Publish revamp, 10 Dec 2026 (after the review feedback).
+ * Previous builder: archive/deck-build-2026-12-08.js
+ * Run: npm i --prefix /tmp/deckbuild pptxgenjs@3
+ *      NODE_PATH=/tmp/deckbuild/node_modules node testing/scheduler/deck-build.js
+ */
+const PptxGenJS = require('pptxgenjs');
+
+const EV = `${__dirname}/evidence/`;
+const OUT = `${__dirname}/Request-Publish-POC-Summary.pptx`;
+
+const RED = 'EB1000';
+const DARK = '2C2C2C';
+const GREY = '6E6E6E';
+const LIGHT = 'F5F5F5';
+const LINE = 'D9D9D9';
+const GREEN = '2D9D78';
+const AMBER = 'E68619';
+const BLUE = '1473E6';
+const FONT = 'Arial';
+const FOOTER = '© 2026 Adobe. All Rights Reserved. Adobe Confidential.';
+const UC = 'Request Publish';
+
+const pptx = new PptxGenJS();
+pptx.layout = 'LAYOUT_WIDE'; // 13.33 x 7.5 in
+pptx.author = 'ALAN RAJI MANI';
+pptx.company = 'Adobe';
+pptx.title = 'Request Publish: POC summary';
+pptx.subject = 'Request Publish use case (scheduled publish and unpublish requests): Experience Workspace, CX Enterprise Coworker; tested 19 Oct – 10 Dec 2026';
+
+const W = 13.33;
+let n = 0;
+const WARN = [];
+
+// ---------------------------------------------------------------- QA helpers (rough text-fit estimate)
+function lines(text, wIn, pt) {
+  const cpl = Math.max(1, Math.floor(wIn / ((pt / 72) * 0.5)));
+  return String(text).split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(l.length / cpl)), 0);
+}
+function fit(label, needIn, haveIn) { if (needIn > haveIn + 0.05) WARN.push(`slide ${n}: ${label} needs ~${needIn.toFixed(2)} in, has ${haveIn.toFixed(2)} in`); }
+
+function footer(s) {
+  s.addText(FOOTER, { x: 0.5, y: 7.05, w: 8, h: 0.3, fontFace: FONT, fontSize: 9, color: GREY });
+  s.addText(String(n), { x: W - 1.0, y: 7.05, w: 0.5, h: 0.3, fontFace: FONT, fontSize: 9, color: GREY, align: 'right' });
+}
+
+// Every slide in the use case gets the heading "Request Publish | <topic>".
+function base(topic, section = UC.toUpperCase()) {
+  n += 1;
+  const s = pptx.addSlide();
+  s.background = { color: 'FFFFFF' };
+  s.addImage({ path: `${EV}adobe-logo.png`, x: W - 1.75, y: 0.32, w: 1.24, h: 0.3, altText: 'Adobe' });
+  s.addText(section, { x: 0.5, y: 0.3, w: 10, h: 0.3, fontFace: FONT, fontSize: 11, bold: true, color: RED, charSpacing: 1 });
+  const title = topic ? `${UC} | ${topic}` : UC;
+  s.addText(title, { x: 0.5, y: 0.62, w: 11.2, h: 0.7, fontFace: FONT, fontSize: 26, bold: true, color: DARK, valign: 'middle' });
+  fit('title', lines(title, 11.2, 26) * 0.43, 0.7);
+  s.addShape(pptx.ShapeType.rect, { x: 0.5, y: 1.36, w: 1.2, h: 0.06, fill: { color: RED }, line: { color: RED } });
+  footer(s);
+  return s;
+}
+
+function bullets(s, items, opt = {}) {
+  const fs = opt.fontSize || 16;
+  const w = opt.w ?? 12.3; const h = opt.h ?? 5.0;
+  const runs = [];
+  let need = 0;
+  items.forEach((it) => {
+    const t = typeof it === 'string' ? { text: it } : it;
+    const size = t.size || fs;
+    need += lines(t.text, w - (t.sub ? 0.6 : 0.35), size) * (size / 72) * 1.2 + 0.06;
+    runs.push({ text: t.text, options: { bullet: t.sub ? { indent: 18 } : { code: '25A0', indent: 14 }, indentLevel: t.sub ? 1 : 0, bold: !!t.bold, color: t.color || DARK, fontSize: size, breakLine: true, paraSpaceAfter: 5 } });
+  });
+  fit('bullets', need, h);
+  s.addText(runs, { x: opt.x ?? 0.5, y: opt.y ?? 1.65, w, h, fontFace: FONT, valign: 'top', color: DARK });
+}
+
+function table(s, rows, opt = {}) {
+  const fs = opt.fontSize || 12;
+  const colW = opt.colW;
+  let need = 0;
+  const data = rows.map((r, i) => {
+    let rowLines = 1;
+    const cells = r.map((c, j) => {
+      const cell = typeof c === 'string' ? { text: c } : c;
+      if (colW) rowLines = Math.max(rowLines, lines(cell.text, colW[j] - 0.15, fs));
+      const o = { fontFace: FONT, fontSize: fs, color: DARK, valign: 'middle', margin: [3, 5, 3, 5], border: { type: 'solid', pt: 0.5, color: LINE } };
+      if (i === 0) Object.assign(o, { bold: true, color: 'FFFFFF', fill: { color: RED } });
+      else if (i % 2 === 0) o.fill = { color: LIGHT };
+      if (cell.color) o.color = cell.color;
+      if (cell.bold) o.bold = true;
+      return { text: cell.text, options: o };
+    });
+    need += rowLines * (fs / 72) * 1.2 + 0.1;
+    return cells;
+  });
+  fit('table', need, opt.maxH ?? (6.55 - (opt.y ?? 1.65)));
+  s.addTable(data, { x: opt.x ?? 0.5, y: opt.y ?? 1.65, w: opt.w ?? 12.3, colW, autoPage: false });
+}
+
+const FIGS = [];
+// Places a screenshot, returns its box so callouts can be drawn on top of it.
+function img(s, file, x, y, maxW, maxH, pxW, pxH, caption) {
+  let cap = caption;
+  if (cap) { FIGS.push({ fig: FIGS.length + 1, file, caption, slide: n }); cap = `Figure ${FIGS.length}: ${caption}`; }
+  const r = Math.min(maxW / pxW, maxH / pxH);
+  const w = pxW * r; const h = pxH * r;
+  const ox = x + (maxW - w) / 2;
+  s.addImage({ path: EV + file, x: ox, y, w, h, altText: cap || 'Screenshot' });
+  s.addShape(pptx.ShapeType.rect, { x: ox, y, w, h, fill: { type: 'none' }, line: { color: LINE, width: 0.75 } });
+  if (cap) s.addText(cap, { x: x - 0.2, y: y + h + 0.03, w: maxW + 0.4, h: 0.28, fontFace: FONT, fontSize: 9, italic: true, color: GREY, align: 'center' });
+  return { x: ox, y, w, h, r };
+}
+
+// Red callout box around a UI control (pixel rectangle on the original screenshot) + numbered badge.
+function callout(s, box, px, num, labelSide = 'left') {
+  const [x1, y1, x2, y2] = px;
+  const bx = box.x + x1 * box.r; const by = box.y + y1 * box.r;
+  s.addShape(pptx.ShapeType.rect, { x: bx, y: by, w: (x2 - x1) * box.r, h: (y2 - y1) * box.r, fill: { type: 'none' }, line: { color: RED, width: 2.25 } });
+  const cx = labelSide === 'left' ? bx - 0.34 : bx + (x2 - x1) * box.r + 0.04;
+  s.addShape(pptx.ShapeType.ellipse, { x: cx, y: by - 0.04, w: 0.3, h: 0.3, fill: { color: RED }, line: { color: RED } });
+  s.addText(String(num), { x: cx, y: by - 0.04, w: 0.3, h: 0.3, fontFace: FONT, fontSize: 11, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' });
+}
+
+function pending(s, title, lines2, x, y, w, h) {
+  s.addShape(pptx.ShapeType.rect, { x, y, w, h, fill: { color: 'FAFAFA' }, line: { color: 'B3B3B3', width: 1, dashType: 'dash' } });
+  s.addText([
+    { text: 'SCREENSHOT PENDING', options: { bold: true, fontSize: 12, color: RED, breakLine: true } },
+    { text: title, options: { bold: true, fontSize: 13, color: DARK, breakLine: true } },
+    { text: lines2, options: { fontSize: 11, color: GREY } },
+  ], { x: x + 0.2, y, w: w - 0.4, h, fontFace: FONT, align: 'center', valign: 'middle' });
+}
+
+function box(s, text, x, y, w, h, fill, color = 'FFFFFF', fs = 13) {
+  s.addShape(pptx.ShapeType.roundRect, { x, y, w, h, fill: { color: fill }, line: { color: fill }, rectRadius: 0.08 });
+  s.addText(text, { x, y, w, h, fontFace: FONT, fontSize: fs, bold: true, color, align: 'center', valign: 'middle' });
+}
+function arrow(s, x1, y, x2) {
+  s.addShape(pptx.ShapeType.line, { x: x1, y, w: x2 - x1, h: 0, line: { color: GREY, width: 1.5, endArrowType: 'triangle' } });
+}
+function down(s, x, y1, y2) {
+  s.addShape(pptx.ShapeType.line, { x, y: y1, w: 0, h: y2 - y1, line: { color: GREY, width: 1.5, endArrowType: 'triangle' } });
+}
+
+// Clickable documentation links at the bottom of a slide.
+function links(s, list, y = 6.6) {
+  const runs = [{ text: 'Docs:  ', options: { bold: true, color: DARK } }];
+  list.forEach(([label, url], i) => {
+    runs.push({ text: label, options: { color: BLUE, hyperlink: { url, tooltip: url } } });
+    if (i < list.length - 1) runs.push({ text: '   ·   ', options: { color: GREY } });
+  });
+  s.addText(runs, { x: 0.5, y, w: 12.3, h: 0.32, fontFace: FONT, fontSize: 11 });
+}
+
+function legend(s, y = 6.68) {
+  s.addText([
+    { text: 'Tested', options: { bold: true, color: GREEN } }, { text: ' = proved on our site   ', options: { color: GREY } },
+    { text: 'Documented', options: { bold: true, color: BLUE } }, { text: ' = aem.live docs   ', options: { color: GREY } },
+    { text: 'Limitation', options: { bold: true, color: AMBER } }, { text: ' = observed constraint   ', options: { color: GREY } },
+    { text: 'Pending', options: { bold: true, color: GREY } }, { text: ' = not yet tested / needs access', options: { color: GREY } },
+  ], { x: 0.5, y, w: 12.3, h: 0.3, fontFace: FONT, fontSize: 9 });
+}
+
+const T = (t) => ({ text: t, color: GREEN, bold: true });
+const D = (t) => ({ text: t, color: BLUE, bold: true });
+const L = (t) => ({ text: t, color: AMBER, bold: true });
+const P = (t) => ({ text: t, color: GREY, bold: true });
+const NO = (t) => ({ text: t, color: RED, bold: true });
+
+const notes = (o) => [
+  `SAY:\n${o.say}`,
+  o.click ? `CLICK / DEMONSTRATE:\n${o.click}` : null,
+  o.explain ? `MORE DETAIL (not on the slide):\n${o.explain}` : null,
+  o.labels ? `EVIDENCE:\n${o.labels}` : null,
+  o.transition ? `TRANSITION:\n${o.transition}` : null,
+  o.qa ? `LIKELY QUESTIONS AND ANSWERS:\n${o.qa}` : null,
+  o.time ? `TIME: ${o.time}` : null,
+].filter(Boolean).join('\n\n');
+
+const DOC = {
+  rp: 'https://www.aem.live/docs/ew/administering/request-publish',
+  sp: 'https://www.aem.live/docs/ew/administering/schedule-publish',
+  pub: 'https://www.aem.live/docs/ew/authoring/publishing',
+  prep: 'https://www.aem.live/docs/ew/administering/prepare-menu',
+  agent: 'https://www.aem.live/docs/ew/administering/agentic-plugins',
+  cron: 'https://www.aem.live/docs/scheduling',
+  media: 'https://www.aem.live/docs/media',
+  snap: 'https://www.aem.live/docs/snapshots-reviews',
+  perms: 'https://www.aem.live/docs/ew/administering/permissions',
+};
+const SITE = 'main--bv-poc-wknd-aln--araji-adobe';
+
+
+// ================================================================ S1 Use case and how it works
+{
+  const s = base('Use case and how it works', 'POC SUMMARY  ·  1 / 4');
+  s.addText('ALAN RAJI MANI  ·  araji@adobe.com  ·  10 Dec 2026', { x: 8.3, y: 0.95, w: 4.5, h: 0.3, fontFace: FONT, fontSize: 10, color: GREY, align: 'right' });
+  s.addText('Problem: campaign content must go live at an exact time and come down when the offer ends, without someone clicking Publish at midnight.', { x: 0.5, y: 1.55, w: 12.3, h: 0.6, fontFace: FONT, fontSize: 15, bold: true, color: DARK });
+  s.addText('Publish request', { x: 0.5, y: 2.3, w: 6, h: 0.3, fontFace: FONT, fontSize: 13, bold: true, color: DARK });
+  box(s, 'Author: Prepare →\nSchedule Publish', 0.5, 2.65, 2.7, 0.85, DARK, 'FFFFFF', 12);
+  arrow(s, 3.25, 3.07, 3.75);
+  box(s, 'Auto-preview;\nrequest queued', 3.8, 2.65, 2.7, 0.85, '505050', 'FFFFFF', 12);
+  arrow(s, 6.55, 3.07, 7.05);
+  box(s, 'At the set time:\npreview → live', 7.1, 2.65, 2.7, 0.85, RED, 'FFFFFF', 12);
+  arrow(s, 9.85, 3.07, 10.35);
+  box(s, 'Live on time', 10.4, 2.65, 2.4, 0.85, GREEN, 'FFFFFF', 12);
+  s.addText('Unpublish request (campaign expiry)', { x: 0.5, y: 3.7, w: 6, h: 0.3, fontFace: FONT, fontSize: 13, bold: true, color: DARK });
+  box(s, 'Admin or Coworker:\nunpublish row in sheet', 0.5, 4.05, 2.7, 0.85, DARK, 'FFFFFF', 12);
+  arrow(s, 3.25, 4.47, 3.75);
+  box(s, 'Sheet switched on\n(preview)', 3.8, 4.05, 2.7, 0.85, '505050', 'FFFFFF', 12);
+  arrow(s, 6.55, 4.47, 7.05);
+  box(s, 'At the set time:\npage removed', 7.1, 4.05, 2.7, 0.85, RED, 'FFFFFF', 12);
+  arrow(s, 9.85, 4.47, 10.35);
+  box(s, 'Off live on time', 10.4, 4.05, 2.4, 0.85, GREEN, 'FFFFFF', 12);
+  table(s, [
+    ['Setup (once, configuration only, no code)', 'Our sandbox'],
+    ['Schedule Publish: one "prepare" config row + register the site in the scheduler app', T('Enabled, tested')],
+    ['Unpublish requests: schedule sheet /.helix/crontab (UTC, 5-minute ticks, switched on by preview)', T('Available, tested')],
+  ], { y: 5.1, colW: [9.8, 2.5], fontSize: 12, maxH: 1.45 });
+  links(s, [['Schedule Publish', DOC.sp], ['Schedule sheet', DOC.cron], ['Unpublish', DOC.pub]]);
+  s.addNotes(notes({
+    say: 'My use case is Request Publish: business users raising a request to publish content at a set time, or to take it down when a campaign ends. There are two request types. A publish request: the author opens the Prepare menu in Experience Workspace and picks Schedule Publish; the page is previewed automatically, the request is queued, and at the set time the preview is copied to live. An unpublish request for campaign expiry: there is no button for that today, so it is a row in the schedule sheet, written by an admin or by Coworker, and the page is removed at that time. Setup is configuration only: one row in the Prepare config plus a one-click site registration, and the schedule sheet for unpublishing. Both are in place and tested on our sandbox. Full setup steps are in the linked docs.',
+    explain: 'Terminology: "Request Publish" is our use-case name (we raise scheduled requests). Product UI names: Schedule Publish, Unpublish, scheduler app, schedule sheet. aem.live also has a separate approval plugin named "Request Publish" (approve & publish now, no date): not used here. Evidence: full deck slides 2–5, 11.',
+    transition: '"Here is what the author and the reviewer actually see."',
+    time: '2:00',
+  }));
+}
+
+// ================================================================ S2 Author and reviewer workflow
+{
+  const s = base('Author and reviewer workflow', 'POC SUMMARY  ·  2 / 4');
+  s.addText('Author: raise the request', { x: 0.5, y: 1.55, w: 6, h: 0.32, fontFace: FONT, fontSize: 14, bold: true, color: DARK });
+  const a = img(s, 'M5-schedule-dialog-asia-calcutta.jpg', 0.5, 1.95, 3.4, 3.4, 1274, 1300, 'Schedule Publish dialog');
+  callout(s, a, [495, 645, 778, 702], 1, 'left');
+  callout(s, a, [690, 722, 778, 756], 2, 'right');
+  bullets(s, [
+    { text: 'Prepare menu → Schedule Publish', size: 12 },
+    { text: '1 Date and time (browser time zone)', size: 12 },
+    { text: '2 Schedule. Reopen to reschedule', size: 12 },
+    { text: 'Unpublish now: Prepare → Unpublish', size: 12 },
+  ], { x: 4.05, y: 1.95, w: 2.55, h: 3.5 });
+  s.addText('Reviewer: see and manage requests', { x: 6.8, y: 1.55, w: 6, h: 0.32, fontFace: FONT, fontSize: 14, bold: true, color: DARK });
+  const b = img(s, '10-scheduler-list-pending.jpg', 6.8, 1.95, 6.0, 3.0, 935, 615, 'Scheduler app: queued request');
+  callout(s, b, [370, 375, 505, 428], 3, 'left');
+  callout(s, b, [525, 390, 640, 416], 4, 'right');
+  callout(s, b, [684, 388, 735, 416], 5, 'left');
+  callout(s, b, [737, 388, 793, 416], 6, 'right');
+  s.addText('3 Publishes on   4 Requested by   5 Open (review preview)   6 Delete = cancel (no confirmation)', { x: 6.8, y: 5.3, w: 6.0, h: 0.32, fontFace: FONT, fontSize: 11, color: DARK });
+  s.addText([
+    { text: 'Key rule (tested): ', options: { bold: true, color: RED } },
+    { text: 'the request publishes the last PREVIEW, not later edits. Edit → preview again → (re)schedule. Cancelling a request never unpublishes a live page. No approve/reject step in the scheduler.', options: { color: DARK } },
+  ], { x: 0.5, y: 5.75, w: 12.3, h: 0.75, fontFace: FONT, fontSize: 13 });
+  legend(s);
+  s.addNotes(notes({
+    say: 'This is the real interface, from our sandbox. On the left, the author: Prepare menu, Schedule Publish, pick the date and time, which uses the author\'s browser time zone, and click Schedule. To change it, reopen the dialog. To take a page down immediately, Prepare and Unpublish. On the right, the reviewer: the scheduler app lists every request with when it publishes, who requested it, Open to review the exact preview that will go live, and Delete to cancel; note there is no confirmation on Delete. The most important rule we found: the request publishes the last preview, not later edits, so authors must preview again after editing. And cancelling a request never unpublishes a page that is already live. The scheduler has no approve or reject step.',
+    explain: 'Tested 22 Oct: auto-preview at scheduling; run 7–8 s after the minute by helix@adobe.com; reschedule honoured (old time not used); Delete cancelled the publish (page stayed 404). Screenshots are real (22 Oct). Full deck slides 6–10.',
+    labels: 'Tested: every statement on this slide.',
+    transition: '"Business users work in Experience Workspace, and the AI option we tested is Coworker."',
+    time: '2:00',
+  }));
+}
+
+// ================================================================ S3 Experience Workspace and Coworker
+{
+  const s = base('Experience Workspace and Coworker', 'POC SUMMARY  ·  3 / 4');
+  table(s, [
+    ['', 'Experience Workspace (business users)', 'CX Enterprise Coworker (AI-assisted)'],
+    ['Publish request', T('UI tested (Schedule Publish)'), T('Tested 8 Dec')],
+    ['Unpublish request at a set time', L('Not in the dialog; sheet only'), T('Tested 8 Dec (via schedule sheet)')],
+    ['Several pages at once', L('One page per dialog'), T('Tested: 4 pages in one request')],
+    ['Reschedule / cancel', T('UI tested'), T('Tested')],
+    ['Confirms the page went live', 'Author checks the live page', L('No: can\'t read page status; check the live page')],
+    ['Assistant in Experience Workspace', D('Documented: "AEM agentic plugins" adds schedule/list/cancel'), P('Retest pending (connector not set up in Oct)')],
+  ], { y: 1.6, colW: [3.1, 4.6, 4.6], fontSize: 12, maxH: 3.4 });
+  s.addText('Sample prompts (CX Enterprise Coworker, tested 8 Dec)', { x: 0.5, y: 4.95, w: 12, h: 0.3, fontFace: FONT, fontSize: 13, bold: true, color: RED });
+  s.addText([
+    { text: '1  "Schedule the publication of <page URL> on 15 December 2026 at 10:00 IST. Confirm the time in IST and UTC."', options: { breakLine: true } },
+    { text: '2  "Schedule the unpublishing of <page URL> on 31 December 2026 at 23:55 IST."', options: { breakLine: true } },
+    { text: '3  "Publish these 4 pages on 15 December at 10:00 IST and unpublish them on 31 December at 23:55 IST: <URLs>."', options: {} },
+  ], { x: 0.5, y: 5.28, w: 12.3, h: 1.0, fontFace: 'Courier New', fontSize: 11, color: DARK, valign: 'top' });
+  s.addText('Ema (Experience Modernization Agent) is developer-oriented: same schedule-sheet results, kept as technical background in the full deck.', { x: 0.5, y: 6.35, w: 12.3, h: 0.3, fontFace: FONT, fontSize: 10, italic: true, color: GREY });
+  links(s, [['Experience Workspace assistant actions', DOC.agent]], 6.68);
+  s.addNotes(notes({
+    say: 'Business users work in Experience Workspace, so that comes first. Its interface covers publish requests, rescheduling, cancelling and immediate unpublishing, all tested. What it does not have is an unpublish date or a multi-page request in the dialog. CX Enterprise Coworker fills that gap: on 8 December it completed five requests on our sandbox: publish one page at a set time, schedule and cancel, reschedule, publish four pages together, and publish one page and unpublish it later. All ran on time. It does this through the schedule sheet. Its limit: it cannot read page status, so someone checks the live page. Also new in the documentation: a connector called AEM agentic plugins lets the Experience Workspace assistant schedule, list and cancel publishes; in our October test the assistant could not schedule, so that result is historical and I will retest it with the connector. Here are three prompts that worked. Ema, our developer-oriented agent, got the same results, and is only background now.',
+    explain: 'Coworker evidence: 8 Dec, Adobe ACS Internal org, guided prompt with the current time (it has no clock and refuses to guess); first sheet activation rejected (missing number field), fixed by itself; execution verified via the admin status API and audit log. Its actions are logged under the user\'s account. Full deck slides 12–14, appendix A4–A5.',
+    labels: 'Tested: Experience Workspace UI, Coworker 5/5. Documented: assistant tools. Pending: assistant retest.',
+    transition: '"Last slide: what happens to images, fragments and PDFs, and what we recommend."',
+    qa: 'Q: Can Experience Workspace schedule an unpublish?\nA: Not in the dialog. Timed unpublish is the schedule sheet, which Coworker can write.\n\nQ: Is Coworker the same as Experience Workspace?\nA: No. Coworker is a separate app on experience.adobe.com; Experience Workspace is the authoring environment, which has its own assistant.',
+    time: '2:00',
+  }));
+}
+
+// ================================================================ S4 Assets, findings, next steps
+{
+  const s = base('Assets, findings and next steps', 'POC SUMMARY  ·  4 / 4');
+  table(s, [
+    ['', 'Goes live with the page?', 'After the page is unpublished'],
+    ['Image in the page', T('Yes (on preview)'), L('Still reachable by URL (re-checked 10 Dec)')],
+    ['Fragment', NO('No: needs its own request'), 'Unaffected; page first = broken button until the fragment is live'],
+    ['PDF', 'No: own lifecycle (Schedule Publish offered)', P('Timed unpublish not tested')],
+  ], { y: 1.6, colW: [2.4, 4.0, 5.9], fontSize: 12, maxH: 1.9 });
+  s.addText('Findings', { x: 0.5, y: 3.65, w: 6, h: 0.32, fontFace: FONT, fontSize: 14, bold: true, color: GREEN });
+  bullets(s, [
+    { text: 'Publish requests are reliable from the UI and run on time', size: 13 },
+    { text: 'Unpublish requests need the schedule sheet; Coworker handles them', size: 13 },
+    { text: 'Publish fragments before or with their pages', size: 13 },
+    { text: 'Keep embargoed images off previewed pages', size: 13 },
+  ], { y: 4.0, w: 6.0, h: 2.4 });
+  s.addText('Next steps', { x: 6.8, y: 3.65, w: 6, h: 0.32, fontFace: FONT, fontSize: 14, bold: true, color: RED });
+  bullets(s, [
+    { text: 'Retest the Experience Workspace assistant with the agentic plugins connector', size: 13 },
+    { text: 'Product ask: an unpublish date in the Schedule Publish dialog', size: 13 },
+    { text: 'Clear old test rows from the schedule sheet before real use', size: 13 },
+  ], { x: 6.8, y: 4.0, w: 6.0, h: 2.4 });
+  links(s, [['Schedule Publish', DOC.sp], ['Scheduling', DOC.cron], ['Media', DOC.media], ['Agentic plugins', DOC.agent]]);
+  s.addNotes(notes({
+    say: 'Finally, dependencies. Images inside a page go live with it, but they cannot be unpublished and stay reachable by URL even after the page is gone; I re-checked that today. Fragments are not published with the page: they need their own request, otherwise visitors see a broken button until the fragment is live. PDFs have their own lifecycle and offer Schedule Publish; we did not test a timed PDF unpublish. So: publish requests are reliable from the interface, unpublish requests need the schedule sheet, which Coworker can handle, publish fragments first, and keep embargoed images off previewed pages. Next, I will retest the Experience Workspace assistant with the new connector, raise an unpublish-date request with product, and clean up the test rows. Thank you, happy to take questions; the full 26-slide deck has all the evidence.',
+    explain: 'Evidence: fragment tests 22 Oct (browser may cache the fragment 404 for up to 2 h); image tests 22 Oct, re-checked 10 Dec under three paths (all 200); PDF preview and Prepare menu 22 Oct (Preflight, Unpublish, Schedule Publish). Full deck slide 15, appendix A6.',
+    labels: 'Tested: image and fragment rows, PDF menu. Pending: PDF timed unpublish, assistant retest.',
+    time: '2:00',
+  }));
+}
+
+pptx.writeFile({ fileName: OUT }).then((f) => {
+  console.log('written', f, `slides=${n}`, `figures=${FIGS.length}`);
+  console.log(WARN.length ? `FIT WARNINGS:\n${WARN.join('\n')}` : 'fit check: no warnings');
+});

@@ -17,6 +17,10 @@ migration-work/footer-validation/
 # migration scratch + local backups (project-local, not repo content)
 .migration/
 
+# AI memory: the raw conversation archive stays local until the owner approves
+# committing it (the GitHub repo is public). Everything else in .ai-memory/ is tracked.
+.ai-memory/CONVERSATION_HISTORY.md
+
 # generated import artifacts (rebuilt from tools/importer/import-*.js sources)
 tools/importer/*.bundle.js
 tools/importer/reports/

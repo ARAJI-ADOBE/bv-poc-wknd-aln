@@ -402,3 +402,71 @@ Characterisation: **unsuccessful in our environment, with tool limitations repor
 - 22 Oct: per the user, test codes (M0, T1, W1, A3, B5, X1c, L5…) were removed from all slide text and speaker notes and replaced with plain wording or figure references. Ema tasks are shown as '1 · Publish' to '5 · Publish + unpublish'; appendix logs use step numbers; the figure index uses 'Log · step' (e.g. A2 · 6). Saved as **Scheduled-Publishing-EDS-v3.pptx** (v2 removed). The progress log keeps the original IDs for traceability.
 - 22 Oct: per the user, the 'Open items' line was removed from slide 16 (Conclusion) and from its notes; open items remain in appendix A9. Saved as **Scheduled-Publishing-EDS-v4.pptx**.
 - 22 Oct: per the user, an internal nickname for the Experience Workspace assistant was removed everywhere in the deck (slides, notes, file properties; 24 mentions) and replaced with 'Experience Workspace'. Saved as **Scheduled-Publishing-EDS-v5.pptx**. The working files were cleaned the same way.
+
+## Phase 6b: CX Enterprise Coworker test (started 8 Dec 2026)
+- Correction (8 Dec): the user wants **CX Enterprise Coworker** (experience.adobe.com/#/@adobeacsinternal/coworker), a **separate tool** from Experience Workspace. The 22 Oct test (W-01…W-04) ran in the Experience Workspace assistant panel inside the DA editor, so it stays as the Workspace result. This is Coworker's **first** test.
+- Comparison will be four ways: manual editor plugin · Ema (crontab) · Experience Workspace (22 Oct) · CX Enterprise Coworker.
+- Baseline re-checked 8 Dec (status API, read-only): all 8 W-pages + spare yosemite-backpacking = preview 200 / live 404, so the starting state is still valid.
+- Crontab `/.helix/crontab`: still the 5 rows from 19 Oct; preview last activated 19 Oct 10:25 UTC. DA config `prepare` row "Schedule Publish" still present.
+- User chose the **guided** prompt (8 Dec). Prompt: `phase6b-workspace-prompt.md` (same tasks W1–W5; adds date/time, read-only pre-check, access check, activation + future-date notes). Coworker has no page context, so the prompt names every path.
+- Status: waiting for the user to paste the prompt in a new Coworker chat (step 1 = pre-check only). Screenshots: `CW-01…` in evidence/
+
+### Coworker step 1 result (reply 17:25 IST, verified by Ema 12:27 UTC = 17:57 IST)
+| # | Observation | Evidence | Status |
+|---|---|---|---|
+| CW1 | Tools: "AEM Experience Workspace / Document Authoring (DA) API" (DA source read/write, preview, publish, unpublish) on araji-adobe/bv-poc-wknd-aln. Detected the DA backend correctly | Coworker screenshots 1 | Tested |
+| CW2 | **Blocked:** admin status API ("MCP server is restricted… this path"), fetch of *.aem.page / *.aem.live (web fetch limited to Adobe docs), no browser, so it can't use the editor plugin or scheduler app | Screenshots 1 | Tested (tool limitation, reported by Coworker) |
+| CW3 | Could only confirm the 8 DA source documents exist (200); said honestly it **cannot verify preview/live** state | Screenshots 1–2 | Tested |
+| CW4 | Read the crontab correctly (5 rows, incl. the 4-line bulk cell); promised not to change them. Unlike Workspace on 22 Oct, no read errors | Screenshot 2 vs DA source | Tested |
+| CW5 | Plan: crontab for all of W1–W5 (correct reasoning: only mechanism with unpublish/cancel/reschedule); UTC; December 2026; activate by previewing crontab.json. Write method = POST the whole sheet (5 old + new rows). Risk to check: old rows rewritten intact | Screenshots 2–3 | Tested (plan only) |
+| CW6 | **Pre-check was read-only.** Audit log 10:00–12:30 UTC 8 Dec: no entries. Pages unchanged (preview 200, live 404), crontab still 5 rows, last activated 19 Oct | Ema: admin log + status + DA source | Tested |
+| Note | The 8 pages' preview lastModified is 16 Nov 04:12 UTC, the same bulk re-preview event as the forms D3 incident, not today | Status API | Info |
+- Next: user replies "approved" + time. Ema verifies the sheet write, activation and every run independently (Coworker can't).
+| CW7 | 17:58 IST | User sent the approval with the literal placeholder `[HH:MM]`. Coworker **refused to guess**, wrote nothing, and asked for the real time. Good safety behaviour (Workspace on 22 Oct suggested a past date instead) | Screenshot CW-04 (placeholder) | Tested |
+| CW8 | 18:03 IST (12:33 UTC) | Step 2 write. 1st preview of the sheet **400** "invalid sheet; expecting limit of type number" (its JSON lacked total/limit/offset); Coworker fixed it by itself (re-wrote with numeric total/limit) and the preview returned 200. W2 removed + W3 changed, previewed again at 12:33:43. Audit log: 2 × POST preview crontab.json (12:33:19, 12:33:43), both as **araji@adobe.com**, so Coworker's actions can't be told apart from the user's (same as Ema). No direct live/publish calls | Coworker screenshots + admin log | Tested |
+| CW9 | 13:42 UTC check | DA sheet = 10 rows: the 5 originals **unchanged** (incl. the 4-line cell) + W1 12:55, W3 13:15, W4 13:20 (4 lines), W5a 13:20, W5b 13:35 (UTC). W2 row **really removed** (Coworker's table showed it as "—"). Sheet header now has total/limit/offset | DA source | Tested |
+
+### Coworker execution results (verified by Ema, status API + audit log, 13:42 UTC)
+| Task | Planned (IST / UTC) | Result | Evidence |
+|---|---|---|---|
+| W1 climbing-new-zealand | 18:25 / 12:55 | **Pass.** Live 12:55:04 UTC | live lastModified; indexer "added" 12:55:07 |
+| W2 downhill-skiing-wyoming | 18:35 / 13:05, cancelled | **Pass.** Never live (404) | status + aem.live 404; no log entry |
+| W3 gastronomic-marais-tour | 18:35 → 18:45 / 13:15 | **Pass.** Live 13:15:04 only; nothing at 13:05 | live lastModified; indexer 13:15:08 |
+| W4 4 pages | 18:50 / 13:20 | **Pass.** Live 13:20:04, :06, :08, :10 | live lastModified ×4; indexer 13:20:07 + 13:21:07 |
+| W5 whistler-mountain-biking | publish 18:50 / unpublish 19:05 | **Pass.** Added 13:20:07, "content: deleted" 13:35:07; now 404 | indexer entries; status + aem.live 404 |
+- Result: **5/5 tasks pass**, matching Ema's 19 Oct result. Runs fired 4–10 s after the tick, like 19 Oct. As on 19 Oct, the scheduled runs themselves aren't in the audit log as `live` entries, only indexer/sitemap side effects.
+- Coworker could not verify any of this itself (status API and aem.live blocked); Ema verified it.
+- Manual steps by the user: 3 messages after the prompt (incl. one resend because of the placeholder). No UI clicks.
+| CW10 | 19:14 IST | Step 5 final report: all 5 tasks "Yes", mechanism = crontab for all, method described correctly (DA source POST + preview crontab.json). Its "executed" column repeats Ema's verification (it couldn't check), so the evidence label is "verified by Ema" | Screenshot CW-07 (part 1) | Tested |
+| CW11 | 19:14 IST | Report part 2. **Errors/retries:** listed the 400 on the first preview, its cause and fix. **Limitations:** no status reads (go-live evidence labelled "user-reported", honest), no clock, no browser/UI. **Manual steps:** supplying the time + verifying outcomes; it left out the placeholder resend (minor). Offered to remove only its own 5 rows and re-preview | Screenshot CW-07b | Tested |
+- **Phase 6b status: test COMPLETE, 5/5 pass** (execution verified by Ema). Open: cleanup decision (6 pages live; 5 inert rows of 8 Dec in the crontab).
+- Cleanup decision (user, 8 Dec): **Coworker removes its own 5 rows** and re-previews; Ema then checks the 5 originals survive. The 6 live test pages **stay live**.
+| CW12 | 19:21 IST (13:51 UTC) | Cleanup by Coworker: removed only its 5 rows, re-previewed (POST preview 13:51:44, 200, as araji@adobe.com). Ema check: DA sheet = 5 rows **identical** to the 19 Oct originals (diff clean, 4-line cell intact), header total/limit 5. Pages: 6 still live, W2 + W5 404 | DA source diff, admin log, status | Tested |
+- **Phase 6b CLOSED (8 Dec 2026).** Leftovers: total/limit/offset fields now in the crontab JSON header (harmless, needed by preview). Test pages W1, W3, W4×4 stay live (user decision).
+- 8 Dec: deck updated (user request). New slides 13 "Same five tasks, CX Enterprise Coworker (8 Dec)" (Figures CW-04, CW-07b) and 14 "Four ways to schedule: side by side"; new appendix A4b Coworker log; title, conclusion, Q&A notes, A8 register, A9 open items and A10 figure index updated. Deck = **30 slides** (19 main + 11 appendix). Talk time in the notes is now 17:45 (was 16:00). Screenshots saved as evidence/CW-02, CW-04, CW-05, CW-07b, CW-08. Not rendered visually here (no PowerPoint/LibreOffice); the user reviews slides 13–14.
+
+## Phase 8: Request Publish revamp after the review (10 Dec 2026)
+- Review feedback (Mohit, Abhishek): use the term **Request Publish**; start with the business problem; show the author and reviewer UI; Coworker replaces Ema as the main AI option; Ema = developer view; Experience Workspace gets prominence and must be **retested**; test Coworker in the **Sites Internal** org with page URLs; less text per slide.
+- **Doc finding (Documented, 10 Dec):** Request Publish = an **approval** workflow (plugin + Publish Requests Inbox; Approve & Publish / Reject Request / Withdraw). It has **no date field**, and there is **no "Request Unpublish"**. Schedule Publish is separate. A new **AEM agentic plugins** connector gives the Experience Workspace assistant scheduling and request-publish tools.
+- Config check (read-only): Request Publish **not set up** (no publish-workflow tabs; requests sheet 404). Connector not visible in the config.
+- Re-checks (read-only): the image from the unpublished page is still served; the fragment page renders; the PDF is preview only; expiry-test-page was previewed by the 16 Nov 04:12 UTC bulk event.
+- Deck rebuilt: 26 slides (17 main + 9 appendix), "Request Publish | …" headings, 9 doc links (all 200), talk time 15:00, fit check clean, not rendered visually. Old deck in `archive/`.
+- New files: `request-publish-evidence-register.md`, `feedback-closure-matrix.md`, `request-publish-revamp-report.md`, `coworker-sites-internal-retest.md`.
+- Blocked or pending:
+  - reviewer and Request Publish screenshots (needs setup + an approver);
+  - Experience Workspace assistant retest (needs the connector registered: a config change);
+  - Coworker in Sites Internal (access).
+- 10 Dec (later): the user clarified that **"Request Publish" = the team's name for this scheduled publish/unpublish request work** (Mohit's wording, because the team raises requests). It is not the aem.live approval plugin. Deck reframed:
+  - slide 3: "Types of request";
+  - slide 7: unpublish request in the schedule sheet (real screenshot E1);
+  - slide 8: reviewer view = the scheduler request list (real screenshot 10: Requested by / Publishes on / Open / Delete; no approve step);
+  - slide 10: cancel (13, 14).
+
+  No placeholders left; 26 slides, 15:00. The Coworker test from 8 Dec counts (per the user); no Sites Internal repeat. Open: the user's visual check; optional Experience Workspace assistant retest (needs the connector).
+- 10 Dec: the user asked for a **3–4 slide POC summary** "like we did before", following the review feedback. Built `Request-Publish-POC-Summary.pptx` (4 slides, 8:00 talk time, speaker notes on each, 2 real screenshots with callouts, 6 doc links) with `summary-deck-build.js`:
+  1. use case + how it works + setup;
+  2. author and reviewer workflow;
+  3. Experience Workspace vs CX Enterprise Coworker + 3 tested prompts + an Ema caveat;
+  4. assets, findings, next steps.
+
+  The full 26-slide deck stays as the backup. No earlier 3–4 slide deck was found in the repo or on the forms-poc branch, so the style follows our Adobe-default decks.
