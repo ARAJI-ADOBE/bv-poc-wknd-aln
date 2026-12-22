@@ -279,34 +279,34 @@ function mark(s, box, px, num) {
   }));
 }
 
-// ================================================================ S3 Experience Workspace and Coworker
+// ================================================================ S3 Publish and unpublish results
 {
-  const s = base('Experience Workspace and Coworker', 'POC SUMMARY  ·  3 / 4');
+  const s = base('Publish and unpublish results', 'POC SUMMARY  ·  3 / 4');
   table(s, [
-    ['', 'Experience Workspace (business users)', 'CX Enterprise Coworker (AI-assisted)'],
-    ['Publish request', T('UI tested (Schedule Publish)'), T('Tested 8 Dec')],
-    ['Unpublish at a set time', L('Not in the dialog (sheet only)'), T('Tested 8 Dec (schedule sheet)')],
-    ['Several pages at once', L('One page per dialog'), T('Tested: 4 pages, one request')],
-    ['Reschedule / cancel', T('UI tested'), T('Tested')],
-    ['Confirms go-live', 'Author checks the live page', L('No: cannot read page status')],
-    ['Built-in assistant', D('Documented: agentic plugins connector'), P('Retest pending')],
-  ], { y: 1.55, colW: [2.7, 4.8, 4.8], fontSize: 12, rowH: 0.34, maxH: 2.6 });
-  s.addShape(pptx.ShapeType.rect, { x: 0.5, y: 4.35, w: 12.3, h: 1.85, fill: { color: LIGHT }, line: { color: LINE } });
-  s.addText('Sample prompts (CX Enterprise Coworker, tested 8 Dec)', { x: 0.7, y: 4.45, w: 11.9, h: 0.32, fontFace: FONT, fontSize: 13, bold: true, color: RED });
+    ['', 'Experience Workspace editor + scheduler', 'Experience Workspace assistant', 'CX Enterprise Coworker', 'Ema (developer view)'],
+    ['Publish at a set time', T('Yes: Schedule Publish'), D('Documented (connector)'), T('Yes (tested 8 Dec)'), T('Yes (tested 19 Oct)')],
+    ['Several pages at once', L('One page per dialog'), P('Not tested'), T('Yes: 4 pages, one request'), T('Yes: 4 pages, one row')],
+    ['Reschedule / cancel', T('Yes (tested)'), D('Cancel documented'), T('Yes (tested)'), T('Yes (tested)')],
+    ['Unpublish a live page now', T('Yes: Prepare → Unpublish'), NO('No tool documented'), P('Reported; not tested'), P('Possible; not used')],
+    ['Unpublish at a set time', NO('No: publish-only'), NO('No'), T('Yes: schedule sheet'), T('Yes: schedule sheet')],
+    ['Confirms go-live itself', 'Author checks the live page', P('Not tested'), L('No: can\'t read status'), T('Yes: status + audit log')],
+  ], { y: 1.55, colW: [2.3, 2.5, 2.5, 2.5, 2.5], fontSize: 11, rowH: 0.33, maxH: 2.9 });
+  s.addText('Scheduler: Delete only cancels a request that has not run yet; it never takes a live page down. Assistant column = documented tools; retest pending.', { x: 0.5, y: 4.5, w: 12.3, h: 0.3, fontFace: FONT, fontSize: 10, italic: true, color: GREY });
+  s.addShape(pptx.ShapeType.rect, { x: 0.5, y: 4.88, w: 12.3, h: 1.45, fill: { color: LIGHT }, line: { color: LINE } });
+  s.addText('Sample prompts (CX Enterprise Coworker, tested 8 Dec)', { x: 0.7, y: 4.95, w: 11.9, h: 0.3, fontFace: FONT, fontSize: 12, bold: true, color: RED });
   s.addText([
     { text: '1  "Schedule the publication of <page URL> on 15 December 2026 at 10:00 IST. Confirm the time in IST and UTC."', options: { breakLine: true } },
     { text: '2  "Schedule the unpublishing of <page URL> on 31 December 2026 at 23:55 IST."', options: { breakLine: true } },
     { text: '3  "Publish these 4 pages on 15 December at 10:00 IST and unpublish them on 31 December at 23:55 IST: <URLs>."', options: {} },
-  ], { x: 0.7, y: 4.82, w: 11.9, h: 1.3, fontFace: 'Courier New', fontSize: 11, color: DARK, valign: 'top', paraSpaceAfter: 4 });
-  s.addText('Ema (Experience Modernization Agent) is developer-oriented: same schedule-sheet results, kept as background in the full deck.', { x: 0.5, y: 6.3, w: 12.3, h: 0.3, fontFace: FONT, fontSize: 10, italic: true, color: GREY });
-  links(s, [['Experience Workspace assistant actions', DOC.agent]], 6.65);
+  ], { x: 0.7, y: 5.27, w: 11.9, h: 1.0, fontFace: 'Courier New', fontSize: 10.5, color: DARK, valign: 'top', paraSpaceAfter: 3 });
+  links(s, [['Experience Workspace assistant actions', DOC.agent], ['Unpublish', DOC.pub], ['Schedule sheet', DOC.cron]], 6.42);
   s.addNotes(notes({
-    say: 'Business users work in Experience Workspace, so that comes first. Its interface covers publish requests, rescheduling, cancelling and immediate unpublishing, all tested. What it does not have is an unpublish date or a multi-page request in the dialog. CX Enterprise Coworker fills that gap: on 8 December it completed five requests on our sandbox: publish one page at a set time, schedule and cancel, reschedule, publish four pages together, and publish one page and unpublish it later. All ran on time. It does this through the schedule sheet. Its limit: it cannot read page status, so someone checks the live page. Also new in the documentation: a connector called AEM agentic plugins lets the Experience Workspace assistant schedule, list and cancel publishes; in our October test the assistant could not schedule, so that result is historical and I will retest it with the connector. Here are three prompts that worked. Ema, our developer-oriented agent, got the same results, and is only background now.',
-    explain: 'Coworker evidence: 8 Dec, Adobe ACS Internal org, prompt included the current time (it has no clock and refuses to guess); first sheet activation rejected (missing number field), fixed by itself; execution verified via the admin status API and audit log. Its actions are logged under the user\'s account. Full deck slides 12–14, appendix A4–A5.',
-    labels: 'Tested: Experience Workspace UI, Coworker 5/5. Documented: assistant tools. Pending: assistant retest.',
+    say: 'Here are all the results in one place, publishing and unpublishing. Business users work in Experience Workspace, so that column comes first. In the editor, publishing at a set time works with Schedule Publish, one page per dialog, and reschedule and cancel work. To take a live page down now, the author uses Prepare and Unpublish. What the editor and its scheduler cannot do is unpublish at a set time: the scheduler only publishes, and Delete in the scheduler only cancels a pending request; it never takes a live page down. The Experience Workspace assistant, with the new agentic plugins connector, is documented to schedule and cancel publishes, but has no unpublish tool; we still need to retest it. CX Enterprise Coworker did everything we asked on 8 December, including four pages in one request and a timed unpublish through the schedule sheet. It reported an unpublish tool for immediate takedown, which we have not tested, and it cannot check page status itself. Ema, our developer-oriented agent, got the same scheduling results and can verify them, but it is only the technical view here. And these are three prompts that worked with Coworker.',
+    explain: 'Evidence: editor and scheduler tests 22 Oct (Schedule Publish, reschedule, Delete = cancel, Prepare → Unpublish removed preview + live); scheduler publish-only verified in Adobe source (adobe/da-live plugin payload, adobe/helix-snapshot-scheduler worker only POSTs to live/snapshot); assistant tools from aem.live agentic plugins (schedule_page_publish, get_schedule, cancel_page_publish, cancel_snapshot_publish; no unpublish); Coworker 8 Dec (Adobe ACS Internal org, verified by status API + audit log); Ema 19 Oct workbook. Ema could unpublish immediately via the admin API, but stays preview-only by our rule. Register: SU-01…11, CW-01…08.',
+    labels: 'Tested: editor + scheduler, Coworker, Ema. Documented: assistant. Not tested: Coworker immediate unpublish, assistant.',
     transition: '"Last slide: what happens to images, fragments and PDFs, and what we recommend."',
-    qa: 'Q: Can Experience Workspace schedule an unpublish?\nA: Not in the dialog. Timed unpublish is the schedule sheet, which Coworker can write.\n\nQ: Is Coworker the same as Experience Workspace?\nA: No. Coworker is a separate app on experience.adobe.com; Experience Workspace is the authoring environment, which has its own assistant.',
-    time: '2:00',
+    qa: 'Q: If I delete a request in the scheduler, does the live page come down?\nA: No. Delete only cancels a request that has not run yet.\n\nQ: How do I unpublish at a set time today?\nA: Only with the schedule sheet, which Coworker can write for you.\n\nQ: Is Coworker the same as Experience Workspace?\nA: No. Coworker is a separate app on experience.adobe.com; Experience Workspace is the authoring environment with its own assistant.',
+    time: '2:15',
   }));
 }
 
@@ -314,30 +314,31 @@ function mark(s, box, px, num) {
 {
   const s = base('Assets, findings and next steps', 'POC SUMMARY  ·  4 / 4');
   table(s, [
-    ['', 'Goes live with the page?', 'After the page is unpublished'],
+    ['Asset', 'Goes live with the page?', 'After the page is unpublished'],
     ['Image in the page', T('Yes (on preview)'), L('Still reachable by URL (re-checked 10 Dec)')],
     ['Fragment', NO('No: needs its own request'), 'Unaffected; page first = broken button until the fragment is live'],
     ['PDF', 'No: own lifecycle (Schedule Publish offered)', P('Timed unpublish not tested')],
-  ], { y: 1.6, colW: [2.4, 4.0, 5.9], fontSize: 12, maxH: 1.9 });
-  s.addText('Findings', { x: 0.5, y: 3.65, w: 6, h: 0.32, fontFace: FONT, fontSize: 14, bold: true, color: GREEN });
+  ], { y: 1.6, colW: [2.4, 4.0, 5.9], fontSize: 12, rowH: 0.36, maxH: 1.7 });
+  s.addText('Findings', { x: 0.5, y: 3.55, w: 6, h: 0.32, fontFace: FONT, fontSize: 14, bold: true, color: GREEN });
   bullets(s, [
-    { text: 'Publish requests are reliable from the UI and run on time', size: 13 },
-    { text: 'Unpublish requests need the schedule sheet; Coworker handles them', size: 13 },
+    { text: 'Publishing at a set time is reliable from the UI', size: 13 },
+    { text: 'Unpublish now = editor; at a set time = schedule sheet only (Coworker can do it)', size: 13 },
     { text: 'Publish fragments before or with their pages', size: 13 },
     { text: 'Keep embargoed images off previewed pages', size: 13 },
-  ], { y: 4.0, w: 6.0, h: 2.4 });
-  s.addText('Next steps', { x: 6.8, y: 3.65, w: 6, h: 0.32, fontFace: FONT, fontSize: 14, bold: true, color: RED });
+  ], { y: 3.9, w: 6.0, h: 2.5 });
+  s.addText('Next steps', { x: 6.8, y: 3.55, w: 6, h: 0.32, fontFace: FONT, fontSize: 14, bold: true, color: RED });
   bullets(s, [
-    { text: 'Retest the Experience Workspace assistant with the agentic plugins connector', size: 13 },
-    { text: 'Product ask: an unpublish date in the Schedule Publish dialog', size: 13 },
+    { text: 'Product ask: an unpublish date in Schedule Publish', size: 13 },
+    { text: 'Retest the Experience Workspace assistant (agentic plugins connector)', size: 13 },
+    { text: 'Optional: test Coworker\'s immediate unpublish on a test page', size: 13 },
     { text: 'Clear old test rows from the schedule sheet before real use', size: 13 },
-  ], { x: 6.8, y: 4.0, w: 6.0, h: 2.4 });
+  ], { x: 6.8, y: 3.9, w: 6.0, h: 2.5 });
   links(s, [['Schedule Publish', DOC.sp], ['Scheduling', DOC.cron], ['Media', DOC.media], ['Agentic plugins', DOC.agent]]);
   s.addNotes(notes({
-    say: 'Finally, dependencies. Images inside a page go live with it, but they cannot be unpublished and stay reachable by URL even after the page is gone; I re-checked that today. Fragments are not published with the page: they need their own request, otherwise visitors see a broken button until the fragment is live. PDFs have their own lifecycle and offer Schedule Publish; we did not test a timed PDF unpublish. So: publish requests are reliable from the interface, unpublish requests need the schedule sheet, which Coworker can handle, publish fragments first, and keep embargoed images off previewed pages. Next, I will retest the Experience Workspace assistant with the new connector, raise an unpublish-date request with product, and clean up the test rows. Thank you, happy to take questions; the full 26-slide deck has all the evidence.',
+    say: 'Finally, dependencies. Images inside a page go live with it, but they cannot be unpublished and stay reachable by URL even after the page is gone; I re-checked that. Fragments are not published with the page: they need their own request, otherwise visitors see a broken button until the fragment is live. PDFs have their own lifecycle and offer Schedule Publish; we did not test a timed PDF unpublish. To sum up: publishing at a set time is reliable from the interface; unpublishing now is done in the editor, and at a set time only through the schedule sheet, which Coworker can handle; publish fragments first; keep embargoed images off previewed pages. Next, a product ask for an unpublish date in Schedule Publish, a retest of the Experience Workspace assistant with the new connector, and optionally a test of Coworker\'s immediate unpublish. Thank you, happy to take questions; the full deck has all the evidence.',
     explain: 'Evidence: fragment tests 22 Oct (browser may cache the fragment 404 for up to 2 h); image tests 22 Oct, re-checked 10 Dec under three paths (all 200); PDF preview and Prepare menu 22 Oct (Preflight, Unpublish, Schedule Publish). Full deck slide 15, appendix A6.',
-    labels: 'Tested: image and fragment rows, PDF menu. Pending: PDF timed unpublish, assistant retest.',
-    time: '2:00',
+    labels: 'Tested: image and fragment rows, PDF menu. Pending: PDF timed unpublish, assistant retest, Coworker immediate unpublish.',
+    time: '1:45',
   }));
 }
 
