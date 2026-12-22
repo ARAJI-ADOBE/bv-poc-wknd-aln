@@ -52,8 +52,9 @@ function base(topic, section = UC.toUpperCase()) {
   s.addImage({ path: `${EV}adobe-logo.png`, x: W - 1.75, y: 0.32, w: 1.24, h: 0.3, altText: 'Adobe' });
   s.addText(section, { x: 0.5, y: 0.3, w: 10, h: 0.3, fontFace: FONT, fontSize: 11, bold: true, color: RED, charSpacing: 1 });
   const title = topic ? `${UC} | ${topic}` : UC;
-  s.addText(title, { x: 0.5, y: 0.62, w: 11.2, h: 0.7, fontFace: FONT, fontSize: 26, bold: true, color: DARK, valign: 'middle' });
-  fit('title', lines(title, 11.2, 26) * 0.43, 0.7);
+  const tfs = title.length > 44 ? 22 : 26;
+  s.addText(title, { x: 0.5, y: 0.62, w: 11.2, h: 0.7, fontFace: FONT, fontSize: tfs, bold: true, color: DARK, valign: 'middle' });
+  fit('title', lines(title, 11.2 * 0.85, tfs) * (tfs / 60), 0.7);
   s.addShape(pptx.ShapeType.rect, { x: 0.5, y: 1.36, w: 1.2, h: 0.06, fill: { color: RED }, line: { color: RED } });
   footer(s);
   return s;
@@ -94,12 +95,12 @@ function table(s, rows, opt = {}) {
     return cells;
   });
   fit('table', need, opt.maxH ?? (6.55 - (opt.y ?? 1.65)));
-  s.addTable(data, { x: opt.x ?? 0.5, y: opt.y ?? 1.65, w: opt.w ?? 12.3, colW, autoPage: false });
+  s.addTable(data, { x: opt.x ?? 0.5, y: opt.y ?? 1.65, w: opt.w ?? 12.3, colW, rowH: opt.rowH, autoPage: false });
 }
 
 const FIGS = [];
 // Places a screenshot, returns its box so callouts can be drawn on top of it.
-function img(s, file, x, y, maxW, maxH, pxW, pxH, caption) {
+function img(s, file, x, y, maxW, maxH, pxW, pxH, caption, capGap = 0.03) {
   let cap = caption;
   if (cap) { FIGS.push({ fig: FIGS.length + 1, file, caption, slide: n }); cap = `Figure ${FIGS.length}: ${caption}`; }
   const r = Math.min(maxW / pxW, maxH / pxH);
@@ -107,7 +108,7 @@ function img(s, file, x, y, maxW, maxH, pxW, pxH, caption) {
   const ox = x + (maxW - w) / 2;
   s.addImage({ path: EV + file, x: ox, y, w, h, altText: cap || 'Screenshot' });
   s.addShape(pptx.ShapeType.rect, { x: ox, y, w, h, fill: { type: 'none' }, line: { color: LINE, width: 0.75 } });
-  if (cap) s.addText(cap, { x: x - 0.2, y: y + h + 0.03, w: maxW + 0.4, h: 0.28, fontFace: FONT, fontSize: 9, italic: true, color: GREY, align: 'center' });
+  if (cap) s.addText(cap, { x: x - 0.2, y: y + h + capGap, w: maxW + 0.4, h: 0.28, fontFace: FONT, fontSize: 9, italic: true, color: GREY, align: 'center' });
   return { x: ox, y, w, h, r };
 }
 
@@ -119,6 +120,20 @@ function callout(s, box, px, num, labelSide = 'left') {
   const cx = labelSide === 'left' ? bx - 0.34 : bx + (x2 - x1) * box.r + 0.04;
   s.addShape(pptx.ShapeType.ellipse, { x: cx, y: by - 0.04, w: 0.3, h: 0.3, fill: { color: RED }, line: { color: RED } });
   s.addText(String(num), { x: cx, y: by - 0.04, w: 0.3, h: 0.3, fontFace: FONT, fontSize: 11, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' });
+}
+
+function mark(s, box, px, num, pos = 'below') {
+  const [x1, y1, x2, y2] = px;
+  const bx = box.x + x1 * box.r - 0.03; const by = box.y + y1 * box.r - 0.03;
+  const bw = (x2 - x1) * box.r + 0.06; const bh = (y2 - y1) * box.r + 0.06;
+  s.addShape(pptx.ShapeType.rect, { x: bx, y: by, w: bw, h: bh, fill: { type: 'none' }, line: { color: RED, width: 2.5 } });
+  const d = 0.28;
+  let cx = bx + bw / 2 - d / 2; let cy = by + bh + 0.03;
+  if (pos === 'above') cy = by - d - 0.03;
+  if (pos === 'right') { cx = bx + bw + 0.04; cy = by + bh / 2 - d / 2; }
+  if (pos === 'left') { cx = bx - d - 0.04; cy = by + bh / 2 - d / 2; }
+  s.addShape(pptx.ShapeType.ellipse, { x: cx, y: cy, w: d, h: d, fill: { color: RED }, line: { color: 'FFFFFF', width: 1 } });
+  s.addText(String(num), { x: cx, y: cy, w: d, h: d, fontFace: FONT, fontSize: 12, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', margin: 0 });
 }
 
 function pending(s, title, lines2, x, y, w, h) {
@@ -316,13 +331,13 @@ const SITE = 'main--bv-poc-wknd-aln--araji-adobe';
 // ================================================================ 6 Author workflow: schedule + unpublish (real UI)
 {
   const s = base('Author workflow: schedule & unpublish');
-  const b1 = img(s, 'M3-prepare-menu-schedule-publish.jpg', 0.5, 1.6, 4.6, 4.6, 1268, 1307, 'Experience Workspace editor: Prepare menu');
-  callout(s, b1, [980, 145, 1035, 200], 1, 'left');
-  callout(s, b1, [752, 255, 1026, 300], 2, 'left');
-  callout(s, b1, [752, 302, 1026, 345], 3, 'left');
-  const b2 = img(s, 'M5-schedule-dialog-asia-calcutta.jpg', 5.3, 1.6, 4.6, 4.6, 1274, 1300, 'Schedule Publish dialog (browser time zone)');
-  callout(s, b2, [495, 645, 778, 702], 4, 'left');
-  callout(s, b2, [690, 722, 778, 756], 5, 'right');
+  const b1 = img(s, 'M3-prepare-menu-crop.png', 0.5, 1.7, 4.6, 2.9, 410, 240, 'Experience Workspace editor: Prepare menu (cropped)', 0.08);
+  mark(s, b1, [287, 32, 328, 73], 1, 'above');
+  mark(s, b1, [52, 136, 326, 179], 2, 'right');
+  mark(s, b1, [52, 183, 326, 225], 3, 'right');
+  const b2 = img(s, 'M5-dialog-crop.png', 5.55, 1.7, 4.0, 3.4, 365, 295, 'Schedule Publish dialog (cropped)', 0.36);
+  mark(s, b2, [42, 167, 322, 200], 4, 'below');
+  mark(s, b2, [236, 223, 322, 255], 5, 'below');
   bullets(s, [
     { text: '1  Open the page; click the Prepare menu icon', size: 13 },
     { text: '2  Unpublish: removes preview and live now (type YES to confirm)', size: 13 },
@@ -330,11 +345,11 @@ const SITE = 'main--bv-poc-wknd-aln--araji-adobe';
     { text: '4  Pick date and time; time zone = your browser\'s', size: 13 },
     { text: '5  Schedule. Reopen to reschedule (old time prefilled)', size: 13 },
     { text: 'Tested 22 Oct', size: 13, bold: true, color: GREEN },
-  ], { x: 10.1, y: 1.6, w: 2.9, h: 4.9 });
+  ], { x: 9.95, y: 1.6, w: 2.9, h: 4.9 });
   s.addNotes(notes({
-    say: 'This is the real author interface in Experience Workspace, from our sandbox. The author opens the page and clicks the Prepare menu, number one. From there, Unpublish, number two, takes the page down immediately, from both preview and live; you type YES to confirm. Schedule Publish, number three, opens this dialog. The author picks a date and time, number four, and the label shows the time zone, which is the author\'s browser time zone, here Asia/Calcutta. Then Schedule, number five. To change it, the author reopens the dialog and the previous time is prefilled.',
+    say: 'This is the real author interface in Experience Workspace, from our sandbox. The author opens the page and clicks the Prepare menu, number one. From there, Unpublish, number two, takes the page down immediately, from both preview and live; you type YES to confirm. Schedule Publish, number three, opens this dialog. The author picks a date and time, number four, which uses the author\'s browser time zone, here Asia/Calcutta. Then Schedule, number five. To change it, the author reopens the dialog and the previous time is prefilled.',
     click: 'Optional live: open the test page in the editor and open the Prepare menu. Do not schedule live.',
-    explain: 'Scheduling auto-previews the page (Tested: preview 404 → 200 at scheduling time). One page per dialog. No unpublish date in this dialog. The screenshots are from 22 Oct 2026, so the toolbar may look slightly different today.',
+    explain: 'Scheduling auto-previews the page (Tested: preview 404 → 200 at scheduling time). One page per dialog. No unpublish date in this dialog. The screenshots are from 22 Oct 2026, cropped to the relevant area.',
     labels: 'Tested: all five steps (22 Oct, test log A2). Figures are real screenshots from the sandbox site.',
     transition: '"And for campaign expiry, how does an author request an unpublish?"',
     time: '1:00',
@@ -344,10 +359,10 @@ const SITE = 'main--bv-poc-wknd-aln--araji-adobe';
 // ================================================================ 7 Author workflow: unpublish request
 {
   const s = base('Author workflow: request an unpublish');
-  const b = img(s, 'E1-crontab-sheet.jpg', 0.5, 1.6, 6.6, 4.7, 1272, 982, 'Schedule sheet in Experience Workspace: publish and unpublish rows');
-  callout(s, b, [208, 380, 508, 402], 1, 'left');
-  callout(s, b, [510, 483, 808, 507], 2, 'right');
-  callout(s, b, [1060, 188, 1110, 236], 3, 'left');
+  const b = img(s, 'E1-crontab-sheet-crop.png', 0.5, 1.7, 6.6, 4.4, 1065, 390, 'Schedule sheet in Experience Workspace: publish and unpublish rows (cropped)', 0.08);
+  mark(s, b, [60, 240, 358, 262], 1, 'left');
+  mark(s, b, [360, 343, 658, 367], 2, 'right');
+  mark(s, b, [913, 50, 957, 94], 3, 'below');
   bullets(s, [
     { text: 'No unpublish date in the Schedule Publish dialog: expiry is a row in the schedule sheet', size: 14, bold: true },
     { text: '1  "when": e.g. at 6:30 pm on the 31st day of December in 2026 (UTC)', size: 14 },
@@ -368,18 +383,18 @@ const SITE = 'main--bv-poc-wknd-aln--araji-adobe';
 
 // ================================================================ 8 Reviewer workflow
 {
-  const s = base('Reviewer workflow: see and manage requests');
-  const b = img(s, '10-scheduler-list-pending.jpg', 0.5, 1.6, 7.6, 4.7, 935, 615, 'Scheduler app: the queued request with Open and Delete');
-  callout(s, b, [370, 375, 505, 428], 1, 'left');
-  callout(s, b, [525, 390, 640, 416], 2, 'right');
-  callout(s, b, [684, 388, 735, 416], 3, 'left');
-  callout(s, b, [737, 388, 793, 416], 4, 'right');
+  const s = base('Reviewer workflow: manage requests');
+  const b = img(s, '10-scheduler-list-crop.png', 0.5, 1.7, 7.6, 4.3, 745, 285, 'Scheduler app: the queued request with Open and Delete (cropped)', 0.36);
+  mark(s, b, [258, 216, 374, 270], 1, 'below');
+  mark(s, b, [413, 230, 520, 254], 2, 'below');
+  mark(s, b, [574, 229, 625, 255], 3, 'below');
+  mark(s, b, [628, 229, 683, 255], 4, 'below');
   bullets(s, [
     { text: 'da.live/apps/scheduler → enter /org/site/ → Load schedules', size: 14 },
     { text: '1  Publishes on: date, time zone, countdown', size: 14 },
     { text: '2  Requested by: who raised the request', size: 14 },
     { text: '3  Open: review the previewed page that will go live', size: 14 },
-    { text: '4  Delete: cancel the request (no confirmation)', size: 14, color: AMBER },
+    { text: '4  Delete: cancel the request (no confirmation). It never unpublishes a live page', size: 14, color: AMBER },
     { text: 'There is no approve / reject step in the scheduler', size: 14, bold: true },
     { text: 'Tested 22 Oct', size: 14, bold: true, color: GREEN },
   ], { x: 8.4, y: 1.6, w: 4.4, h: 4.9 });
@@ -431,19 +446,22 @@ const SITE = 'main--bv-poc-wknd-aln--araji-adobe';
 {
   const s = base('Unpublishing: now or at a set time');
   table(s, [
-    ['Need', 'How', 'Who', 'Status'],
-    ['Take a page down now', 'Prepare → Unpublish (type YES). Removes preview and live', 'Author', T('Tested')],
-    ['Take a page down at a set time (campaign expiry)', 'Unpublish row in the schedule sheet, e.g. "unpublish /us/en/offer" at a UTC time', 'Admin or AI assistant', T('Tested')],
-    ['Schedule Publish dialog with an end date', 'Not offered: the dialog has publish only', '—', NO('Not available')],
-    ['Expire from asset or page metadata', 'Not native: needs automation that writes schedule rows', 'Developer', D('Documented: no such feature')],
-  ], { colW: [3.3, 5.3, 1.9, 1.8], fontSize: 14 });
-  s.addText('For business users, timed unpublishing today means asking an admin, or an AI assistant with schedule-sheet access (next slides).', { x: 0.5, y: 5.6, w: 12.3, h: 0.6, fontFace: FONT, fontSize: 15, bold: true, color: DARK });
-  links(s, [['Unpublish', DOC.pub], ['Schedule sheet commands', DOC.cron]]);
+    ['Unpublish an already published page', 'Now', 'At a set time'],
+    ['Scheduler (dialog + scheduler app)', NO('No: Delete only cancels a pending request'), NO('No: publish-only (Adobe source checked)')],
+    ['Experience Workspace editor', T('Yes: Prepare → Unpublish (preview + live)'), NO('No: dialog is publish-only')],
+    ['Experience Workspace assistant', NO('No unpublish tool documented'), NO('No: tools are publish-only')],
+    ['CX Enterprise Coworker', P('Reported (has an unpublish tool); not tested'), T('Yes: schedule sheet (tested 8 Dec)')],
+    ['Ema (developer view)', P('Possible via admin API; not used'), T('Yes: schedule sheet (tested 19 Oct)')],
+    ['Sidekick (browser extension)', D('Yes, with publish role; keeps preview'), NO('No')],
+  ], { colW: [3.4, 4.45, 4.45], fontSize: 13, rowH: 0.42, y: 1.6, maxH: 3.6 });
+  s.addText('Unpublish now = Experience Workspace editor. At a set time = schedule sheet only (an admin or Coworker writes the row). No expiry from metadata.', { x: 0.5, y: 5.5, w: 12.3, h: 0.7, fontFace: FONT, fontSize: 15, bold: true, color: DARK });
+  links(s, [['Unpublish', DOC.pub], ['Schedule sheet commands', DOC.cron], ['Agentic plugins', DOC.agent]]);
   s.addNotes(notes({
-    say: 'Unpublishing has two flavours. To take a page down now, the author uses Unpublish in the Prepare menu; it removes both the preview and the live page. To take it down at a set time, for example when a campaign ends, there is no button in the Schedule Publish dialog. It is done with an unpublish row in the schedule sheet, which is an admin task, or an AI assistant can write that row, as we will see with Coworker. There is no built-in expiry based on metadata.',
-    explain: 'Tested: editor Unpublish removed preview + live (22 Oct, DELETE preview + DELETE live). Scheduled unpublish via the sheet: 19 Oct (arctic-surfing) and 8 Dec (whistler-mountain-biking, removed 19:05 IST). Schedule sheet times are UTC and run on 5-minute ticks; the sheet only takes effect after it is previewed.',
-    labels: 'Tested: rows 1–2. Documented: rows 3–4.',
+    say: 'Can we take down a page that is already live? From the scheduler, no: Delete in the scheduler only cancels a request that has not run yet, and the scheduler can only publish, never unpublish; I checked Adobe\'s source code for it. In the Experience Workspace editor, yes: Prepare, Unpublish, type YES, and the page is removed from preview and live immediately. The Experience Workspace assistant has no unpublish tool in the docs. Coworker reported an unpublish tool, which we have not tested; what we did test is a timed unpublish through the schedule sheet, which worked. Ema could call the admin API directly, but we keep it preview-only; it also did timed unpublish through the sheet. The Sidekick can unpublish too, with the publish role. So: unpublish now is the editor; unpublish at a set time is the schedule sheet only.',
+    explain: 'Evidence (register §9, SU-01…11): Schedule Publish plugin source adobe/da-live (payload = page + publish time only); scheduler service adobe/helix-snapshot-scheduler (job only POSTs to live/snapshot; Delete removes the schedule); editor Unpublish tested 22 Oct (DELETE preview + DELETE live); scheduled unpublish via sheet 19 Oct and 8 Dec; aem.live agentic plugins tools (no unpublish); aem.live sidekick (unpublish needs the publish role, keeps preview). Sheet: UTC, 5-minute ticks, active only after it is previewed. Expiry from metadata is not a native feature.',
+    labels: 'Tested: editor Unpublish, sheet unpublish, cancel. Verified in source: scheduler publish-only. Documented: assistant, Sidekick. Not tested: Coworker immediate unpublish.',
     transition: '"Business users work in Experience Workspace, so let\'s look at what it can do today."',
+    qa: 'Q: If I delete a request in the scheduler, does the live page come down?\nA: No. Delete only cancels a request that has not run yet.\n\nQ: Why not let Ema unpublish directly?\nA: It is technically possible through the admin API, but we keep Ema preview-only so all live changes are controlled.',
     time: '0:50',
   }));
 }
@@ -457,7 +475,7 @@ const SITE = 'main--bv-poc-wknd-aln--araji-adobe';
     ['Publish request, reschedule, cancel, Unpublish now (UI)', T('Tested'), '22 Oct, slides 6, 8–10'],
     ['Unpublish request (schedule sheet, edited in Experience Workspace)', T('Tested'), '19 Oct, 8 Dec, slide 7'],
     ['Assistant: "Publish this page Friday at 17:00", "What\'s scheduled?", cancel', D('Documented (needs the agentic plugins connector)'), 'aem.live agentic plugins'],
-    ['Assistant: unpublish at a set time', NO('No documented tool'), 'aem.live agentic plugins'],
+    ['Assistant: unpublish a live page (now or at a set time)', NO('No documented tool'), 'aem.live agentic plugins'],
     ['Assistant on our site, 22 Oct: could not schedule (no clock, sheet errors)', L('Historical; retest pending'), 'Appendix A4'],
   ], { colW: [5.6, 3.9, 2.8], fontSize: 13, y: 2.3 });
   links(s, [['Experience Workspace assistant actions', DOC.agent], ['Schedule Publish', DOC.sp]]);
@@ -478,7 +496,7 @@ const SITE = 'main--bv-poc-wknd-aln--araji-adobe';
     { text: 'Tested 8 Dec (Adobe ACS Internal org), same 8 sandbox pages:', bold: true, size: 14 },
     { text: 'Publish one page at a set time · schedule then cancel · reschedule · publish 4 pages together · publish and later unpublish', sub: true, size: 13 },
     { text: 'Result: all 5 ran on time (6:25–7:05 PM IST); the cancelled page never went live', bold: true, color: GREEN, size: 14 },
-    { text: 'How: wrote rows to the schedule sheet and switched it on; supports timed unpublish', size: 14 },
+    { text: 'How: wrote rows to the schedule sheet and switched it on; supports timed unpublish. Reported an immediate unpublish tool (not tested)', size: 14 },
     { text: 'Asked for the time (no clock) and refused to guess; fixed its own first error', size: 14 },
     { text: 'Limitation: cannot read page status or open the live site, so it cannot confirm go-live itself', bold: true, color: AMBER, size: 14 },
     { text: 'Its actions show in the audit log under the user\'s account', color: GREY, size: 14 },
@@ -551,7 +569,7 @@ const SITE = 'main--bv-poc-wknd-aln--araji-adobe';
   bullets(s, [
     { text: 'Publish requests work from the UI, on time, and publish the last preview', size: 14 },
     { text: 'Requests are visible (who, when) and can be rescheduled or cancelled', size: 14 },
-    { text: 'Unpublish requests = schedule sheet; Coworker can raise them (5/5 tasks)', size: 14 },
+    { text: 'Unpublish now = editor; at a set time = schedule sheet only (Coworker can raise it). The scheduler never unpublishes', size: 14 },
     { text: 'Coworker cannot confirm go-live itself', size: 14 },
     { text: 'Fragments need their own request; images outlive their page', size: 14 },
   ], { y: 1.95, w: 6.0, h: 3.6 });
@@ -670,7 +688,10 @@ appendixSlide('A6', 'Fragment, image and PDF tests', [
 appendixSlide('A7', 'Capability register', [
   ['Capability', 'Status'],
   ['Schedule Publish: schedule, reschedule, cancel; auto-preview; publishes last preview', 'Tested'],
-  ['Unpublish now (Prepare menu)', 'Tested'],
+  ['Unpublish now (Prepare menu) / Sidekick', 'Tested / Documented'],
+  ['Scheduler unpublishes a live page (Delete or schedule)', 'No: Delete only cancels; service is publish-only (source checked)'],
+  ['Experience Workspace assistant unpublish', 'No tool documented'],
+  ['Coworker immediate unpublish', 'Reported; not tested'],
   ['Timed unpublish via schedule sheet', 'Tested (19 Oct, 8 Dec)'],
   ['Request list: requested by, publishes on, Open, Delete', 'Tested'],
   ['Unpublish date in the Schedule Publish dialog', 'Not available'],
@@ -692,7 +713,7 @@ appendixSlide('A8', 'Open items and sandbox state', [
 
 {
   const TEST = {
-    'M3-prepare-menu-schedule-publish.jpg': 'A2 · 4', 'M5-schedule-dialog-asia-calcutta.jpg': 'A2 · 5', '11b-editor-shows-v1-and-v2.jpg': 'A2 · 6', '11-live-page-after-publish.jpg': 'A2 · 6',
+    'M3-prepare-menu-schedule-publish.jpg': 'A2 · 4', 'M5-schedule-dialog-asia-calcutta.jpg': 'A2 · 5', 'M3-prepare-menu-crop.png': 'A2 · 4', 'M5-dialog-crop.png': 'A2 · 5', '10-scheduler-list-crop.png': 'A2 · 7', 'E1-crontab-sheet-crop.png': 'A3', '11b-editor-shows-v1-and-v2.jpg': 'A2 · 6', '11-live-page-after-publish.jpg': 'A2 · 6',
     '10-scheduler-list-pending.jpg': 'A2 · 7', '13-scheduler-list-after-delete.jpg': 'A2 · 8', '14-live-still-404-after-cancel.jpg': 'A2 · 8', 'E1-crontab-sheet.jpg': 'A3', 'CW-04-approved-times.jpg': 'A5 · 2–3',
   };
   const s = base('Figure index', `APPENDIX A9  ·  ${UC.toUpperCase()}`);

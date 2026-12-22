@@ -477,3 +477,20 @@ Characterisation: **unsuccessful in our environment, with tool limitations repor
   - long titles shrink to 22 pt; presenter line moved off the title.
 
   Checked with a browser preview of the slide layout (`pptx-preview.js` → HTML → screenshot). It's approximate: fonts differ from PowerPoint.
+- 21 Dec: the user asked whether a live page can be unpublished at a set time **without the schedule sheet**, using Schedule Publish, Coworker, Experience Workspace or Ema. **Answer: no, for all four.** The Schedule Publish scheduler service (source `adobe/helix-snapshot-scheduler`) only ever publishes; the Experience Workspace assistant tools are publish-only; Coworker and Ema did timed unpublish only through the schedule sheet. Evidence: register §9 (SU-01…08).
+- 22 Dec: the user clarified that the question was whether an already-live page can be **unpublished at all** through the scheduler and the tools:
+  - Scheduler: no (Delete only cancels).
+  - Experience Workspace editor: yes (Prepare → Unpublish).
+  - Experience Workspace assistant: no tool documented.
+  - Coworker: reported an unpublish tool, not tested; timed unpublish via the sheet tested.
+  - Ema: possible via the admin API but not used (P-01); sheet tested.
+
+  Added to **summary slide 4** ("Unpublishing, assets and next steps": an unpublish matrix, now vs at a set time). Previewed: no overlap. Register SU-09…11.
+- 22 Dec (later): per the user, the unpublish findings moved to **summary slide 3**, which is now "Publish and unpublish results": one table with columns Experience Workspace editor + scheduler / Experience Workspace assistant / CX Enterprise Coworker / Ema (developer view), and rows publish at a set time, several pages, reschedule/cancel, unpublish now, unpublish at a set time, confirms go-live; plus a scheduler note and the 3 prompts. Slide 4 is back to "Assets, findings and next steps". Still 4 slides, 8:00. Previewed: no overlap.
+- 22 Dec: **full deck updated** (26 slides, 15:00):
+  - slides 6–8 use cropped screenshots, with a red box on each control and its circle beside or below it, not on labels;
+  - slide 11 = the unpublish matrix (now / at a set time) for the scheduler, Experience Workspace editor and assistant, Coworker, Ema and Sidekick;
+  - slide 12 adds the assistant's unpublish row; slide 13 adds Coworker's reported unpublish tool; slide 16 adds the findings; A7 has 3 new rows;
+  - long titles auto-shrink to 22 pt.
+
+  Previewed slides 6, 7, 8, 11, 12, 13, 16 and 24: no overlap. New crops: `evidence/M3-prepare-menu-crop.png`, `evidence/E1-crontab-sheet-crop.png`.

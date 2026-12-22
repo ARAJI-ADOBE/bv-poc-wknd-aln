@@ -123,3 +123,18 @@ Distinction kept for every Coworker row: **explained** ≠ **claimed** ≠ **cre
 - All 8 W-pages: 6 live, downhill-skiing-wyoming + whistler-mountain-biking 404.
 - `scheduled-publish-test` live; `scheduled-cancel-test` preview only; `sched-asset-page` 404/404; `expiry-test-page` preview 200 (previewed 16 Nov 04:12 UTC, the same bulk event as the forms incident, not by these tests).
 - Audit log 8 Dec 14:00 → 10 Dec: no entries.
+
+## 9. Scheduled unpublish without the schedule sheet (checked 21 Dec 2026)
+| ID | Question | Finding | Source | Status |
+|---|---|---|---|---|
+| SU-01 | Can Schedule Publish (editor plugin) unpublish a live page at a set time? | **No.** The dialog has only date/time + Schedule; the plugin sends `{org, site, path, userId, scheduledPublish}` to `helix-snapshot-scheduler …/schedule/page`, with no action field | Plugin source `adobe/da-live` `blocks/edit/da-prepare/actions/scheduler/utils.js`; UI M5 | Verified (code + UI) |
+| SU-02 | Can the scheduler service unpublish at all? | **No.** When a job runs, the publish worker only calls admin **POST** `live` (page) or POST `snapshot` publish. There is no unpublish/DELETE `live` code path. Routes: register, schedule page/snapshot, delete schedule, get schedule | `adobe/helix-snapshot-scheduler` `publish/src/index.js`, `register/src/index.js` (main, pushed 20 Dec 2026) | Verified (code) |
+| SU-03 | Scheduling an already-live page again | Republishes it at the time (it does not take it down) | M10–M12 (22 Oct) | Verified |
+| SU-04 | Experience Workspace assistant (agentic plugins) | Tools: schedule_page_publish, get_schedule, cancel_page_publish, cancel_snapshot_publish. **No scheduled-unpublish tool** | aem.live agentic-plugins (re-read 21 Dec) | Documented |
+| SU-05 | Snapshots | Scheduling a snapshot publishes its pages; no documented way for a snapshot to unpublish a page | aem.live snapshots-reviews, admin API | Not documented |
+| SU-06 | Immediate unpublish (no timing) | Prepare → Unpublish (type YES), or Sidekick. Removes preview + live | aem.live publishing; B5 | Verified |
+| SU-07 | Coworker | Timed unpublish only through the schedule sheet (W5, 8 Dec). It reported DA tools incl. unpublish (immediate), but no scheduler tool and no clock | CW1, CW-05 | Verified (sheet) / immediate not tested |
+| SU-08 | Ema | Timed unpublish only through the schedule sheet (T5, 19 Oct). It can't wait between chat turns; immediate unpublish via the admin API is technically possible but forbidden by rule P-01 | 19 Oct workbook; P-01 | Verified (sheet) |
+| SU-09 | Can the **scheduler** (dialog or app) unpublish a live page at all? | **No.** Delete only cancels a pending request; the live page stays live | M14; scheduler source | Verified |
+| SU-10 | Sidekick unpublish | Yes (needs the `publish` role); keeps the preview, unlike the editor Unpublish | aem.live sidekick | Documented, not tested |
+| SU-11 | Experience Workspace assistant, immediate unpublish | No unpublish tool in the docs (agentic plugins; request-publish skill lists content_preview / content_publish only) | aem.live, re-read 22 Dec | Documented (absent) |
